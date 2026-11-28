@@ -161,42 +161,73 @@ SET search_path = public
 AS $function$
 DECLARE
   v_profile_name TEXT;
+  v_notification_type TEXT;
+  v_notification_title TEXT;
+  v_notification_message TEXT;
+  v_dedupe_key TEXT;
 BEGIN
-  IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
-    SELECT COALESCE(display_name, full_name, name, 'A profile member')
-      INTO v_profile_name
-      FROM public.profiles
-      WHERE id = NEW.creator_id AND COALESCE(allow_social_notifications, true) = true;
-
-    IF v_profile_name IS NOT NULL THEN
-      PERFORM public.dispatch_profile_update_notification(
-        subscription.subscriber_id,
-        NEW.creator_id,
-        v_profile_name,
-        'profile_new_event',
-        'New event from a profile you are subscribed to',
-        COALESCE(NEW.title, 'A new event') || ' has been published.',
-        '/events/' || NEW.id::text,
-        NEW.id,
-        NULL,
-        'profile-event:' || NEW.id::text || ':' || subscription.subscriber_id::text,
-        subscription.delivery_mode,
-        jsonb_build_object('profile_id', NEW.creator_id)
-      )
-      FROM public.profile_notification_subscriptions subscription
-      WHERE subscription.profile_id = NEW.creator_id
-        AND subscription.subscriber_id <> NEW.creator_id
-        AND subscription.is_enabled = true
-        AND subscription.new_events = true;
-    END IF;
+  IF NEW.status <> 'published' THEN
+    RETURN NEW;
   END IF;
+
+  IF TG_OP = 'UPDATE'
+    AND OLD.status IS NOT DISTINCT FROM NEW.status
+    AND OLD.start_at IS NOT DISTINCT FROM NEW.start_at
+    AND OLD.end_at IS NOT DISTINCT FROM NEW.end_at
+    AND OLD.city IS NOT DISTINCT FROM NEW.city
+    AND OLD.state IS NOT DISTINCT FROM NEW.state
+    AND OLD.venue_name IS NOT DISTINCT FROM NEW.venue_name
+    AND OLD.participation_config IS NOT DISTINCT FROM NEW.participation_config
+    AND OLD.participation_model IS NOT DISTINCT FROM NEW.participation_model THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT COALESCE(display_name, full_name, name, 'A profile member')
+    INTO v_profile_name
+    FROM public.profiles
+    WHERE id = NEW.creator_id AND COALESCE(allow_social_notifications, true) = true;
+
+  IF v_profile_name IS NOT NULL THEN
+    IF TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status THEN
+      v_notification_type := 'profile_new_event';
+      v_notification_title := 'New event from a profile you are subscribed to';
+      v_notification_message := COALESCE(NEW.title, 'A new event') || ' has been published.';
+      v_dedupe_key := 'profile-event:' || NEW.id::text || ':' || subscription.subscriber_id::text;
+    ELSE
+      v_notification_type := 'profile_event_updated';
+      v_notification_title := 'Event details updated';
+      v_notification_message := COALESCE(NEW.title, 'An event') || ' has updated date, location or participation details.';
+      v_dedupe_key := 'profile-event-update:' || NEW.id::text || ':' || COALESCE(NEW.updated_at::text, now()::text) || ':' || subscription.subscriber_id::text;
+    END IF;
+
+    PERFORM public.dispatch_profile_update_notification(
+      subscription.subscriber_id,
+      NEW.creator_id,
+      v_profile_name,
+      v_notification_type,
+      v_notification_title,
+      v_notification_message,
+      '/events/' || NEW.id::text,
+      NEW.id,
+      NULL,
+      v_dedupe_key,
+      subscription.delivery_mode,
+      jsonb_build_object('profile_id', NEW.creator_id)
+    )
+    FROM public.profile_notification_subscriptions subscription
+    WHERE subscription.profile_id = NEW.creator_id
+      AND subscription.subscriber_id <> NEW.creator_id
+      AND subscription.is_enabled = true
+      AND subscription.new_events = true;
+  END IF;
+
   RETURN NEW;
 END;
 $function$;
 
 DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_event ON public.events;
 CREATE TRIGGER trg_notify_profile_subscribers_event
-AFTER INSERT OR UPDATE OF status ON public.events
+AFTER INSERT OR UPDATE OF status, start_at, end_at, city, state, venue_name, participation_config, participation_model ON public.events
 FOR EACH ROW EXECUTE FUNCTION public.notify_profile_subscribers_of_event();
 
 CREATE OR REPLACE FUNCTION public.notify_profile_subscribers_of_campaign()
