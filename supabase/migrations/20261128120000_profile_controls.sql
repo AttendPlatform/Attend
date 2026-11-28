@@ -12,6 +12,8 @@ UPDATE public.profiles
 SET attendance_visibility = 'private'
 WHERE attendance_visibility = 'connections';
 
+ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.reports
   ADD COLUMN IF NOT EXISTS profile_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE;
 
@@ -84,7 +86,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $function$
 BEGIN
   IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
     PERFORM public.create_notification_for_user(
@@ -106,7 +108,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_event ON public.events;
 CREATE TRIGGER trg_notify_profile_subscribers_event
@@ -118,7 +120,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $function$
 BEGIN
   IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
     PERFORM public.create_notification_for_user(
@@ -140,7 +142,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_campaign ON public.campaigns;
 CREATE TRIGGER trg_notify_profile_subscribers_campaign
