@@ -35,7 +35,9 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const profile = await getProfileById(id);
   if (!profile) notFound();
 
-  const previewParam = Array.isArray(query.preview) ? query.preview[0] : query.preview;\n  const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;\n  const isPreview = previewParam === "1" && user?.id === id;
+  const previewParam = Array.isArray(query.preview) ? query.preview[0] : query.preview;
+  const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;
+  const isPreview = previewParam === "1" && user?.id === id;
   const isOwner = user?.id === id && !isPreview;
   if (!isOwner && !isPreview && await isProfileBlockedByCurrentUser(id)) notFound();
 
