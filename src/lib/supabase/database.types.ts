@@ -522,6 +522,7 @@ export type Database = {
           generations: number
           id: string
           participants: number
+          profile_visibility: string | null
           shares: number
           slug: string
           status: Database["public"]["Enums"]["campaign_status"]
@@ -538,6 +539,7 @@ export type Database = {
           generations?: number
           id?: string
           participants?: number
+          profile_visibility?: string | null
           shares?: number
           slug: string
           status?: Database["public"]["Enums"]["campaign_status"]
@@ -554,6 +556,7 @@ export type Database = {
           generations?: number
           id?: string
           participants?: number
+          profile_visibility?: string | null
           shares?: number
           slug?: string
           status?: Database["public"]["Enums"]["campaign_status"]
