@@ -133,7 +133,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
                 <div className="min-w-0"><p className="truncate text-sm font-semibold text-[#171717]">{campaign.title}</p><p className="mt-1 text-xs text-[#737373]">{campaign.generations ?? 0} creations</p></div>
               </a>)}
             </div>
-            <a href={"/profile/" + id + "?tab=campaigns#profile-campaigns"}} className="mt-3 inline-flex text-[13px] font-semibold text-violet-800">See all {createdCampaigns.length} campaigns</a>
+            <a href={"/profile/" + id + "?tab=campaigns#profile-campaigns"} className="mt-3 inline-flex text-[13px] font-semibold text-violet-800">See all {createdCampaigns.length} campaigns</a>
           </section>
           <ProfileShareCard profileName={name} />
         </>}
