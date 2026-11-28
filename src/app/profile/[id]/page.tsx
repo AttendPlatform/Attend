@@ -95,7 +95,6 @@ export default async function PublicProfilePage({ params }: PageProps) {
             </div>
             <div className="flex shrink-0 items-center gap-2 pb-1">
               {isOwner && <Link href="/profile/edit" className="rounded-full border border-[#dedbd4] px-4 py-2.5 text-sm font-semibold text-[#4e4a43] transition hover:bg-[#faf9f5]">Edit profile</Link>}
-              <ProfileShareButton name={name} />
             </div>
           </div>
           {profile.bio && <p className="mt-5 max-w-2xl text-sm leading-7 text-[#656159]">{profile.bio}</p>}
