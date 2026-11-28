@@ -114,7 +114,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
           attendanceRecords={attendanceRecords}
           createdCampaigns={createdCampaigns}
           joinedCampaigns={joinedCampaigns}
-          initialTab={query.tab === "attended" || query.tab === "campaigns" ? query.tab : isOwner ? "attended" : "hosted"}
+          initialTab={query.tab === "hosted" || query.tab === "attended" || query.tab === "campaigns" ? query.tab : isOwner ? "attended" : "hosted"}
         />
       </main>
 
