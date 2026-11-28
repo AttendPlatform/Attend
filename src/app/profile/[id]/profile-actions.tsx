@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, BellOff, Check, ChevronDown, Copy, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
-type Props = { profileId: string; profileName: string; isOwner: boolean; attendanceVisibility: string; attendanceEvents: Array<{ id: string; title: string }> };
+type Props = { profileId: string; profileName: string; isOwner: boolean; attendanceVisibility: string; attendanceEvents: Array<{ id: string; title: string; visibility: string }> };
 
 export function ProfileActions({ profileId, profileName, isOwner, attendanceVisibility, attendanceEvents }: Props) {
   const router = useRouter();
@@ -19,9 +19,9 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
   const [subscribed, setSubscribed] = useState(false);
   const [visibility, setVisibility] = useState(attendanceVisibility === "private" ? "private" : "public");
   const [savingVisibility, setSavingVisibility] = useState(false);
-  const [eventVisibility, setEventVisibility] = useState<Record<string, string>>({});
+  const [eventVisibility, setEventVisibility] = useState<Record<string, string>>(() => Object.fromEntries(attendanceEvents.map((event) => [event.id, event.visibility])));
 
-  const copyLink = async () => {
+  useEffect(() => {\n    let active = true;\n    const loadSubscription = async () => {\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user) { if (active) setLoadingSubscriptions(false); return; }\n      const db = supabase as unknown as { from: (table: string) => any };\n      const { data } = await db.from("profile_notification_subscriptions").select("id").eq("subscriber_id", user.id).eq("profile_id", profileId).maybeSingle();\n      if (active) { setSubscribed(Boolean(data)); setLoadingSubscriptions(false); }\n    };\n    loadSubscription();\n    return () => { active = false; };\n  }, [profileId, supabase]);\n\n  const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       toast.success("Profile link copied");
@@ -132,8 +132,8 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
   return (
     <>
       <div className="flex flex-col gap-2">
-        <button type="button" onClick={toggleNotify} disabled={busy} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:opacity-60">
-          {subscribed ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}{subscribed ? "Notifications on" : "Notify me"}
+        <button type="button" onClick={toggleNotify} disabled={busy || loadingSubscriptions} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:opacity-60">
+          {subscribed ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}{loadingSubscriptions ? "Loading…" : subscribed ? "Notifications on" : "Notify me"}
         </button>
         <div className="relative">
           <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
