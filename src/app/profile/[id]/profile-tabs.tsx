@@ -84,7 +84,7 @@ export function ProfileTabs(props: Props) {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [showAllPast, setShowAllPast] = useState(false);
 
-  const attendanceByEvent = new Map(attendanceRecords.map((record) => [record.event_id, record]));
+  const attendanceByEvent = new Map(attendanceRecords.map((record) => [record.event_id, record] as const));
   const visibleAttended = attendedEvents.filter((event) => {
     const override = attendanceByEvent.get(event.id)?.profile_visibility;
     return (override ?? defaultVisibility) === "public";
