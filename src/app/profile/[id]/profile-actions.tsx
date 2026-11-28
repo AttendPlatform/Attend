@@ -2,99 +2,97 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, ChevronDown, Copy, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
+import { Bell, Check, ChevronDown, Copy, Download, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { ProfileShareButton } from "./profile-share-button";
 
-type Props = { profileId: string; profileName: string; isOwner: boolean; attendanceVisibility: string; attendanceEvents: Array<{ id: string; title: string; visibility: string }> };
+type DeliveryMode = "highlights" | "prioritized";
+type Preferences = { new_events: boolean; campaigns_joined: boolean; events_attended: boolean; delivery_mode: DeliveryMode; is_enabled: boolean };
+type Props = { profileId: string; profileName: string; username: string | null; isOwner: boolean; isPreview?: boolean; activityIsPublic: boolean };
 
-export function ProfileActions({ profileId, profileName, isOwner, attendanceVisibility, attendanceEvents }: Props) {
+const DEFAULT_PREFERENCES: Preferences = { new_events: true, campaigns_joined: true, events_attended: false, delivery_mode: "prioritized", is_enabled: true };
+
+function Toggle({ title, description, checked, onChange, disabled = false }: { title: string; description: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+  return <div className="flex items-center gap-3 border-b border-[#f0f0f0] py-3 last:border-0">
+    <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-[#171717]">{title}</p><p className="mt-0.5 text-xs leading-5 text-[#5f5f5f]">{description}</p></div>
+    <button type="button" role="switch" aria-checked={checked} aria-label={title} disabled={disabled} onClick={() => onChange(!checked)} className={"relative h-7 w-11 flex-none rounded-full transition " + (checked ? "bg-violet-700" : "bg-[#a3a3a3]") + (disabled ? " opacity-40" : "")}><span className={"absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white transition " + (checked ? "left-[19px]" : "left-[3px]")} /></button>
+  </div>;
+}
+
+export function ProfileActions({ profileId, profileName, username, isOwner, isPreview = false, activityIsPublic }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dialog, setDialog] = useState<"report" | "qr" | "block" | null>(null);
+  const [dialog, setDialog] = useState<"notify" | "qr" | "report" | "block" | null>(null);
+  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const [subscribed, setSubscribed] = useState(false);
+  const [loading, setLoading] = useState(!isOwner && !isPreview);
+  const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("Inappropriate content");
   const [details, setDetails] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [subscribed, setSubscribed] = useState(false);
-  const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
-  const [visibility, setVisibility] = useState(attendanceVisibility === "private" ? "private" : "public");
-  const [savingVisibility, setSavingVisibility] = useState(false);
-  const [eventVisibility, setEventVisibility] = useState<Record<string, string>>(() => Object.fromEntries(attendanceEvents.map((event) => [event.id, event.visibility])));
 
   useEffect(() => {
+    if (isOwner || isPreview) return;
     let active = true;
-    const loadSubscription = async () => {
+    const load = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { if (active) setLoadingSubscriptions(false); return; }
+      if (!user) { if (active) setLoading(false); return; }
       const db = supabase as unknown as { from: (table: string) => any };
-      const { data } = await db.from("profile_notification_subscriptions").select("id").eq("subscriber_id", user.id).eq("profile_id", profileId).maybeSingle();
-      if (active) { setSubscribed(Boolean(data)); setLoadingSubscriptions(false); }
+      const { data } = await db.from("profile_notification_subscriptions")
+        .select("new_events,campaigns_joined,events_attended,delivery_mode,is_enabled")
+        .eq("subscriber_id", user.id).eq("profile_id", profileId).maybeSingle();
+      if (active) {
+        if (data) {
+          setPreferences({
+            new_events: data.new_events,
+            campaigns_joined: data.campaigns_joined,
+            events_attended: data.events_attended,
+            delivery_mode: data.delivery_mode === "highlights" ? "highlights" : "prioritized",
+            is_enabled: data.is_enabled,
+          });
+          setSubscribed(Boolean(data.is_enabled));
+        }
+        setLoading(false);
+      }
     };
-    loadSubscription();
+    load();
     return () => { active = false; };
-  }, [profileId, supabase]);
+  }, [profileId, supabase, isOwner, isPreview]);
 
+  const profileUrl = () => window.location.href;
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success("Profile link copied");
-      setMenuOpen(false);
-    } catch {
-      toast.error("Could not copy the profile link");
-    }
+    try { await navigator.clipboard.writeText(profileUrl()); toast.success("Profile link copied"); setMenuOpen(false); }
+    catch { toast.error("Could not copy the profile link"); }
   };
 
-  const saveEventVisibility = async (eventId: string, next: string) => {
-    setEventVisibility((current) => ({ ...current, [eventId]: next }));
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const db = supabase as unknown as { from: (table: string) => any };
-    const { error } = await db.from("event_participants").update({ profile_visibility: next === "default" ? null : next }).eq("user_id", user.id).eq("event_id", eventId);
-    if (error) { toast.error("Could not update this event visibility"); return; }
-    toast.success("Event visibility saved");
-    router.refresh();
-  };
-
-  const saveVisibility = async (next: string) => {
-    setVisibility(next);
-    setSavingVisibility(true);
-    const { error } = await supabase.from("profiles").update({ attendance_visibility: next }).eq("id", profileId);
-    setSavingVisibility(false);
-    if (error) {
-      setVisibility(attendanceVisibility === "private" ? "private" : "public");
-      toast.error("Could not update profile visibility");
-      return;
-    }
-    toast.success("Privacy setting saved");
-    router.refresh();
-  };
-
-  const toggleNotify = async () => {
+  const savePreferences = async (next: Preferences) => {
     setBusy(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      toast.error("Sign in to receive profile updates");
       setBusy(false);
+      toast.error("Sign in to receive profile updates");
+      router.push("/login");
       return;
     }
     const db = supabase as unknown as { from: (table: string) => any };
-    if (subscribed) {
-      const { error } = await db.from("profile_notification_subscriptions").delete().eq("subscriber_id", user.id).eq("profile_id", profileId);
-      if (error) toast.error("Could not update notification settings");
-      else { setSubscribed(false); toast.success("Profile notifications turned off"); }
-    } else {
-      const { error } = await db.from("profile_notification_subscriptions").insert({ subscriber_id: user.id, profile_id: profileId });
-      if (error) toast.error("Could not turn on profile notifications");
-      else { setSubscribed(true); toast.success("You'll be notified about public updates"); }
-    }
+    const { error } = await db.from("profile_notification_subscriptions").upsert({
+      subscriber_id: user.id,
+      profile_id: profileId,
+      ...next,
+    }, { onConflict: "subscriber_id,profile_id" });
     setBusy(false);
+    if (error) { toast.error("Could not save notification preferences"); return; }
+    setPreferences(next);
+    setSubscribed(next.is_enabled);
+    toast.success(next.is_enabled ? "Profile updates enabled" : "Profile updates turned off");
+    if (!next.is_enabled) setDialog(null);
   };
 
   const submitReport = async () => {
     setBusy(true);
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Sign in to report this profile"); setBusy(false); return; }
+    if (!user) { setBusy(false); toast.error("Sign in to report this profile"); router.push("/login"); return; }
     const db = supabase as unknown as { from: (table: string) => any };
     const { error } = await db.from("reports").insert({ reporter_id: user.id, profile_id: profileId, reason, description: details.trim() || null });
     setBusy(false);
@@ -107,71 +105,61 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
   const blockProfile = async () => {
     setBusy(true);
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { toast.error("Sign in to block this profile"); setBusy(false); return; }
+    if (!user) { setBusy(false); toast.error("Sign in to block this profile"); router.push("/login"); return; }
     const db = supabase as unknown as { from: (table: string) => any };
     const { error } = await db.from("profile_blocks").insert({ blocker_id: user.id, blocked_profile_id: profileId });
+    if (!error) await db.from("profile_notification_subscriptions").delete().eq("subscriber_id", user.id).eq("profile_id", profileId);
     setBusy(false);
     if (error) { toast.error("Could not block this profile"); return; }
-    await db.from("profile_notification_subscriptions").delete().eq("subscriber_id", user.id).eq("profile_id", profileId);
     toast.success("Profile blocked");
     setDialog(null);
     router.push("/discover");
   };
 
-  if (isOwner) {
-    return (
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div><h3 className="font-semibold text-neutral-950">Your privacy</h3><p className="mt-1 text-sm leading-5 text-neutral-500">Choose who can see the events you attend.</p></div>
-          <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">You control this</span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" disabled={savingVisibility} onClick={() => saveVisibility("public")} className={`rounded-xl border px-3 py-3 text-left text-sm transition ${visibility === "public" ? "border-violet-300 bg-violet-50 text-violet-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}>
-            <span className="block font-semibold">Public</span><span className="mt-1 block text-xs opacity-75">Anyone can see</span>
-          </button>
-          <button type="button" disabled={savingVisibility} onClick={() => saveVisibility("private")} className={`rounded-xl border px-3 py-3 text-left text-sm transition ${visibility === "private" ? "border-violet-300 bg-violet-50 text-violet-800" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}>
-            <span className="block font-semibold">Only me</span><span className="mt-1 block text-xs opacity-75">Keep attendance private</span>
-          </button>
-        </div>
-        {savingVisibility && <p className="mt-2 text-xs text-neutral-400">Saving…</p>}
-        <div className="mt-6 border-t border-neutral-100 pt-5">
-          <h4 className="text-sm font-semibold text-neutral-900">Attended events</h4>
-          <p className="mt-1 text-xs leading-5 text-neutral-500">Choose a different visibility for individual events, or let the default apply.</p>
-          {attendanceEvents.length ? <div className="mt-3 divide-y divide-neutral-100">{attendanceEvents.map((event) => <div key={event.id} className="flex items-center justify-between gap-3 py-3"><span className="min-w-0 truncate text-sm text-neutral-700">{event.title}</span><select aria-label={"Visibility for " + event.title} value={eventVisibility[event.id] ?? "default"} onChange={(e) => saveEventVisibility(event.id, e.target.value)} className="max-w-[130px] rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs"><option value="default">Use default</option><option value="public">Public</option><option value="private">Only me</option></select></div>)}</div> : <p className="mt-3 text-sm text-neutral-500">Your attended events will appear here when available.</p>}
-        </div>
-        <a href="/settings/notifications" className="mt-4 inline-flex text-sm font-semibold text-violet-700 hover:text-violet-900">Notification settings</a>
-      </div>
-    );
-  }
+  const qrUrl = () => "https://api.qrserver.com/v1/create-qr-code/?size=240x240&format=png&data=" + encodeURIComponent(profileUrl());
+  const downloadQr = () => { window.open(qrUrl() + "&download=1", "_blank", "noopener,noreferrer"); setMenuOpen(false); };
 
-  return (
-    <>
-      <div className="flex flex-col gap-2">
-        <button type="button" onClick={toggleNotify} disabled={busy || loadingSubscriptions} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:opacity-60">
-          {subscribed ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}{loadingSubscriptions ? "Loading…" : subscribed ? "Notifications on" : "Notify me"}
-        </button>
-        <div className="relative">
-          <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
-            <MoreHorizontal className="h-4 w-4" /> More <ChevronDown className="h-3.5 w-3.5" />
-          </button>
-          {menuOpen && <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl">
-            <button onClick={copyLink} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-neutral-700 hover:bg-neutral-50"><Copy className="h-4 w-4 text-neutral-400" />Copy profile link</button>
-            <button onClick={() => { setDialog("qr"); setMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-neutral-700 hover:bg-neutral-50"><QrCode className="h-4 w-4 text-neutral-400" />Show QR code</button>
-            <a href="/settings/notifications" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50"><Bell className="h-4 w-4 text-neutral-400" />Notification settings</a>
-            <div className="my-1 border-t border-neutral-100" />
-            <button onClick={() => { setDialog("block"); setMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-neutral-700 hover:bg-neutral-50"><ShieldBan className="h-4 w-4 text-neutral-400" />Block profile</button>
-            <button onClick={() => { setDialog("report"); setMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"><Flag className="h-4 w-4" />Report profile</button>
-          </div>}
-        </div>
+  return <>
+    <div className="flex flex-wrap items-center gap-2">
+      {!isOwner && !isPreview && <button type="button" disabled={loading} onClick={() => setDialog("notify")} className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#d4d4d4] bg-white px-4 text-sm font-semibold text-[#171717] transition hover:bg-[#fafafa] disabled:opacity-60"><Bell className="h-4 w-4" />{loading ? "Loading…" : subscribed ? "Notifications on" : "Notify me"}</button>}
+      {isOwner && <a href="/profile/edit" className="inline-flex h-11 items-center rounded-xl border border-[#d4d4d4] bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-[#fafafa]">Edit profile</a>}
+      <ProfileShareButton name={profileName} />
+      <div className="relative">
+        <button type="button" aria-label="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4d4d4] bg-white text-[#171717] hover:bg-[#fafafa]"><MoreHorizontal className="h-5 w-5" /></button>
+        {menuOpen && <div role="menu" className="absolute right-0 top-12 z-30 w-60 rounded-[14px] border border-[#e5e5e5] bg-white p-1.5 shadow-xl">
+          {isOwner && <><a role="menuitem" href={"/profile/" + profileId + "?preview=1"} className="flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm text-[#171717] hover:bg-[#fafafa]">Preview as visitor</a><a role="menuitem" href="#privacy-settings" onClick={() => setMenuOpen(false)} className="flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm text-[#171717] hover:bg-[#fafafa]">Privacy settings</a></>}
+          <button role="menuitem" onClick={copyLink} className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-[#171717] hover:bg-[#fafafa]"><Copy className="h-4 w-4 text-[#737373]" />Copy link</button>
+          {isOwner ? <button role="menuitem" onClick={downloadQr} className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-[#171717] hover:bg-[#fafafa]"><Download className="h-4 w-4 text-[#737373]" />Download QR code</button> : <><button role="menuitem" onClick={() => { setDialog("qr"); setMenuOpen(false); }} className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-[#171717] hover:bg-[#fafafa]"><QrCode className="h-4 w-4 text-[#737373]" />Show QR code</button><a role="menuitem" href="/settings/notifications" className="flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm text-[#171717] hover:bg-[#fafafa]"><Bell className="h-4 w-4 text-[#737373]" />Notification settings</a>{!isPreview && <><div className="my-1 border-t border-[#f0f0f0]" /><button role="menuitem" onClick={() => { setDialog("block"); setMenuOpen(false); }} className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-[#171717] hover:bg-[#fafafa]"><ShieldBan className="h-4 w-4 text-[#737373]" />Block {username ? "@" + username : "profile"}</button><button role="menuitem" onClick={() => { setDialog("report"); setMenuOpen(false); }} className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50"><Flag className="h-4 w-4" />Report profile</button></>}</>}
+        </div>}
       </div>
-      {dialog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
-        <div role="dialog" aria-modal="true" aria-labelledby="profile-action-title" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-          <div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Attend community</p><h2 id="profile-action-title" className="mt-2 text-xl font-semibold text-neutral-950">{dialog === "report" ? "Report this profile" : dialog === "block" ? "Block this profile?" : "Share profile QR"}</h2></div><button onClick={() => setDialog(null)} aria-label="Close" className="rounded-full p-2 text-neutral-400 hover:bg-neutral-100"><X className="h-5 w-5" /></button></div>
-          {dialog === "report" && <div className="mt-5 space-y-3"><label className="block text-sm font-medium text-neutral-700">What's the issue?<select value={reason} onChange={e => setReason(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm"><option>Inappropriate content</option><option>Impersonation</option><option>Harassment or bullying</option><option>Spam</option><option>Other</option></select></label><label className="block text-sm font-medium text-neutral-700">Additional details (optional)<textarea value={details} onChange={e => setDetails(e.target.value)} rows={3} maxLength={1000} className="mt-2 w-full rounded-xl border border-neutral-200 p-3 text-sm" placeholder="Tell us a little more…" /></label><button onClick={submitReport} disabled={busy} className="h-11 w-full rounded-full bg-violet-700 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Submitting…" : "Submit report"}</button></div>}
-          {dialog === "block" && <div className="mt-5"><p className="text-sm leading-6 text-neutral-600">This profile will be hidden from your profile visits. {profileName} won't be notified that you blocked them.</p><button onClick={blockProfile} disabled={busy} className="mt-5 h-11 w-full rounded-full bg-neutral-950 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Blocking…" : "Block profile"}</button></div>}
-          {dialog === "qr" && <div className="mt-5 flex flex-col items-center"><div className="rounded-2xl border border-neutral-200 bg-white p-3"><img alt={`QR code for ${profileName}'s profile`} width="220" height="220" src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`} /></div><p className="mt-3 text-sm text-neutral-500">Scan to open this profile on Attend.</p><button onClick={copyLink} className="mt-4 text-sm font-semibold text-violet-700">Copy profile link</button></div>}
-        </div>
-      </div>}
-    </>
-  );
+    </div>
+
+    {dialog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title" className="w-full max-w-[420px] rounded-[18px] border border-[#e5e5e5] bg-white p-5 shadow-2xl">
+        <div className="flex items-start justify-between gap-4"><div><h2 id="profile-dialog-title" className="text-[17px] font-semibold tracking-tight text-[#171717]">{dialog === "notify" ? "Updates from " + profileName : dialog === "qr" ? "Share profile QR" : dialog === "report" ? "Report profile" : "Block this profile?"}</h2>{dialog === "notify" && <p className="mt-1 text-[13px] leading-5 text-[#5f5f5f]">Choose what you hear about and how often.</p>}</div><button type="button" onClick={() => setDialog(null)} aria-label="Close" className="rounded-lg p-1.5 text-[#737373] hover:bg-[#f5f5f5]"><X className="h-5 w-5" /></button></div>
+
+        {dialog === "notify" && <div className="mt-4">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f5f5f]">What to get updates about</div>
+          <div className="mt-1">
+            <Toggle title="New events they host" description="Date, venue and ticket changes included" checked={preferences.new_events} onChange={(value) => setPreferences((current) => ({ ...current, new_events: value }))} disabled={busy} />
+            {activityIsPublic ? <>
+              <Toggle title="Campaigns they join" description="When they make a flyer for an event" checked={preferences.campaigns_joined} onChange={(value) => setPreferences((current) => ({ ...current, campaigns_joined: value }))} disabled={busy} />
+              <Toggle title="Events they attend" description="When they RSVP to a public event" checked={preferences.events_attended} onChange={(value) => setPreferences((current) => ({ ...current, events_attended: value }))} disabled={busy} />
+            </> : <p className="my-3 rounded-xl bg-[#f5f5f5] p-3 text-xs leading-5 text-[#5f5f5f]">{profileName} keeps the events they attend and campaigns they join private, so only hosted events are available.</p>}
+          </div>
+          <div className="mt-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f5f5f]">How often</div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={preferences.delivery_mode === "highlights"} onClick={() => setPreferences((current) => ({ ...current, delivery_mode: "highlights" }))} className={"min-h-16 rounded-xl border px-3 py-2 text-left " + (preferences.delivery_mode === "highlights" ? "border-violet-700 bg-[#f5f3ff]" : "border-[#d4d4d4] bg-white")}><span className="block text-sm font-semibold text-[#171717]">Highlights</span><span className="mt-1 block text-xs leading-4 text-[#5f5f5f]">A daily summary</span></button>
+            <button type="button" aria-pressed={preferences.delivery_mode === "prioritized"} onClick={() => setPreferences((current) => ({ ...current, delivery_mode: "prioritized" }))} className={"min-h-16 rounded-xl border px-3 py-2 text-left " + (preferences.delivery_mode === "prioritized" ? "border-violet-700 bg-[#f5f3ff]" : "border-[#d4d4d4] bg-white")}><span className="block text-sm font-semibold text-[#171717]">Prioritized</span><span className="mt-1 block text-xs leading-4 text-[#5f5f5f]">As it happens</span></button>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-[#5f5f5f]">Prioritized updates still follow your quiet hours and daily limits.</p>
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#f0f0f0] pt-3"><a href="/settings/notifications" className="text-[13px] font-semibold text-violet-800">Notification settings</a><div className="flex gap-2"><button type="button" onClick={() => savePreferences({ ...preferences, is_enabled: false })} disabled={busy || !subscribed} className="h-10 rounded-[10px] border border-[#d4d4d4] px-3 text-[13px] font-semibold text-[#171717] disabled:opacity-40">Turn off</button><button type="button" onClick={() => savePreferences({ ...preferences, is_enabled: true })} disabled={busy} className="h-10 rounded-[10px] bg-violet-700 px-4 text-[13px] font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : subscribed ? "Save" : "Notify me"}</button></div></div>
+        </div>}
+
+        {dialog === "qr" && <div className="mt-5 flex flex-col items-center"><img alt={"QR code for " + profileName + "'s profile"} width="220" height="220" src={qrUrl()} className="rounded-xl border border-[#e5e5e5] p-2" /><p className="mt-3 text-sm text-[#5f5f5f]">Scan to open this profile, or copy the link.</p><button type="button" onClick={copyLink} className="mt-3 text-sm font-semibold text-violet-800">Copy link</button></div>}
+        {dialog === "report" && <div className="mt-5 space-y-3"><label className="block text-sm font-medium text-[#404040]">What's the issue?<select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-[#d4d4d4] bg-white px-3 text-sm"><option>Inappropriate content</option><option>Impersonation</option><option>Harassment or bullying</option><option>Spam</option><option>Other</option></select></label><label className="block text-sm font-medium text-[#404040]">Additional details (optional)<textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={3} maxLength={1000} className="mt-2 w-full rounded-xl border border-[#d4d4d4] p-3 text-sm" placeholder="Tell us a little more…" /></label><button type="button" onClick={submitReport} disabled={busy} className="h-11 w-full rounded-xl bg-violet-700 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Submitting…" : "Submit report"}</button></div>}
+        {dialog === "block" && <div className="mt-5"><p className="text-sm leading-6 text-[#5f5f5f]">This profile will be hidden from your profile visits. {profileName} won't be notified that you blocked them.</p><button type="button" onClick={blockProfile} disabled={busy} className="mt-5 h-11 w-full rounded-xl bg-[#171717] text-sm font-semibold text-white disabled:opacity-50">{busy ? "Blocking…" : "Block profile"}</button></div>}
+      </div>
+    </div>}
+  </>;
 }
