@@ -31,7 +31,7 @@ function compactNumber(value: number) {
 }
 
 export default async function PublicProfilePage({ params, searchParams }: PageProps) {
-  const [{ id }, query, { user }] = await Promise.all([params, searchParams ?? Promise.resolve({}), getCurrentUserProfile()]);
+  const [{ id }, query, { user }] = await Promise.all([params, searchParams ?? Promise.resolve({ preview: undefined, tab: undefined }), getCurrentUserProfile()]);
   const profile = await getProfileById(id);
   if (!profile) notFound();
 
@@ -75,7 +75,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
             </div>
           </div>
           <div className="w-full sm:w-auto">
-            <ProfileActions profileId={id} profileName={name} username={username} isOwner={isOwner} isPreview={isPreview} activityIsPublic={profile.attendance_visibility !== "private"} />
+            <ProfileActions profileId={id} profileName={name} username={username} isOwner={isOwner} isPreview={isPreview} activityIsPublic={profile.attendance_visibility !== "private" || attendedEvents.length > 0 || joinedCampaigns.length > 0} />
           </div>
         </div>
 
