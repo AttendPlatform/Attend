@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Check, ChevronDown, Copy, Download, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
+import { Bell, Copy, Download, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { ProfileShareButton } from "./profile-share-button";
