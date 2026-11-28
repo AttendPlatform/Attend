@@ -65,7 +65,13 @@ export async function getPublicProfileActivity(userId: string) {
   if (attendanceResult.error) throw attendanceResult.error;
 
   const attendanceRows = attendanceResult.data ?? [];
-  const attendedEventIds = Array.from(new Set(attendanceRows.map((row) => row.event_id)));
+  const attendedEventIds = Array.from(
+    new Set(
+      attendanceRows
+        .map((row) => row.event_id)
+        .filter((eventId): eventId is string => eventId !== null),
+    ),
+  );
   let attendedEvents: Array<{
     id: string;
     title: string;
