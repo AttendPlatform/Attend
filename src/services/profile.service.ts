@@ -81,7 +81,7 @@ export async function getPublicProfileActivity(
     : { data: [], error: null };
   if (parentEventsResult.error) throw parentEventsResult.error;
 
-  const parentEvents = new Map((parentEventsResult.data ?? []).map((event) => [event.id, event]));
+  const parentEvents = new Map((parentEventsResult.data ?? []).map((event) => [event.id, event] as const));
   const campaignIds = campaignRows.map((campaign) => campaign.id);
   const templatesResult = campaignIds.length
     ? await supabase.from("campaign_templates").select("campaign_id, asset_url").in("campaign_id", campaignIds).eq("is_active", true)
