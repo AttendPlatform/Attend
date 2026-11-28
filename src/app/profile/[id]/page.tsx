@@ -59,6 +59,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const [{ user }, profile] = await Promise.all([getCurrentUserProfile(), getProfileById(id)]);
   if (!profile) notFound();
   const isOwner = user?.id === id;
+  if (!isOwner && await isProfileBlockedByCurrentUser(id)) notFound();
   const activity = await getPublicProfileActivity(id, isOwner);
   const name = profile.display_name || profile.full_name || profile.name || "Attend member";
   const website = websiteLink(profile.website);
