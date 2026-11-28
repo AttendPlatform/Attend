@@ -74,7 +74,14 @@ CREATE POLICY "Users can view their own profile subscriptions"
 DROP POLICY IF EXISTS "Users can subscribe to profiles" ON public.profile_notification_subscriptions;
 CREATE POLICY "Users can subscribe to profiles"
   ON public.profile_notification_subscriptions FOR INSERT TO authenticated
-  WITH CHECK (subscriber_id = (SELECT auth.uid()));
+  WITH CHECK (
+    subscriber_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.profiles profile
+      WHERE profile.id = profile_notification_subscriptions.profile_id
+        AND COALESCE(profile.allow_social_notifications, true) = true
+    )
+  );
 DROP POLICY IF EXISTS "Users can unsubscribe from profiles" ON public.profile_notification_subscriptions;
 CREATE POLICY "Users can unsubscribe from profiles"
   ON public.profile_notification_subscriptions FOR DELETE TO authenticated
@@ -104,7 +111,12 @@ BEGIN
     )
     FROM public.profile_notification_subscriptions subscription
     WHERE subscription.profile_id = NEW.creator_id
-      AND subscription.subscriber_id <> NEW.creator_id;
+      AND subscription.subscriber_id <> NEW.creator_id
+      AND EXISTS (
+        SELECT 1 FROM public.profiles profile
+        WHERE profile.id = NEW.creator_id
+          AND COALESCE(profile.allow_social_notifications, true) = true
+      );
   END IF;
   RETURN NEW;
 END;
