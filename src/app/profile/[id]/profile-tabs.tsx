@@ -15,7 +15,7 @@ type CampaignItem = {
   generations: number | null; event_id: string | null; event_title: string | null;
   profile_visibility: string | null; template_url: string | null;
 };
-type AttendanceItem = { id: string; event_id: string; profile_visibility?: string | null };
+type AttendanceItem = { id: string | null; event_id: string | null; created_at?: string | null; status?: string | null; profile_visibility?: string | null };
 type Props = {
   isOwner: boolean;
   profileName: string;
@@ -84,7 +84,7 @@ export function ProfileTabs(props: Props) {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [showAllPast, setShowAllPast] = useState(false);
 
-  const attendanceByEvent = new Map(attendanceRecords.map((record) => [record.event_id, record] as const));
+  const attendanceByEvent = new Map(attendanceRecords.filter((record): record is AttendanceItem & { event_id: string } => Boolean(record.event_id)).map((record) => [record.event_id, record] as const));
   const visibleAttended = attendedEvents.filter((event) => {
     const override = attendanceByEvent.get(event.id)?.profile_visibility;
     return (override ?? defaultVisibility) === "public";
