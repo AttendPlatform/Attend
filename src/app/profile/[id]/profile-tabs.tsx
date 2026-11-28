@@ -25,6 +25,7 @@ type Props = {
   attendanceRecords: AttendanceItem[];
   createdCampaigns: CampaignItem[];
   joinedCampaigns: CampaignItem[];
+  initialTab?: "hosted" | "attended" | "campaigns";
 };
 
 function dateParts(value: string | null) {
@@ -77,8 +78,8 @@ function VisibilitySelect({ value, defaultVisibility, label, onChange }: { value
 }
 
 export function ProfileTabs(props: Props) {
-  const { isOwner, profileName, defaultVisibility, hostedEvents, attendedEvents, attendanceRecords, createdCampaigns, joinedCampaigns } = props;
-  const [activeTab, setActiveTab] = useState<"hosted" | "attended" | "campaigns">(isOwner ? "attended" : "hosted");
+  const { isOwner, profileName, defaultVisibility, hostedEvents, attendedEvents, attendanceRecords, createdCampaigns, joinedCampaigns, initialTab } = props;
+  const [activeTab, setActiveTab] = useState<"hosted" | "attended" | "campaigns">(initialTab ?? (isOwner ? "attended" : "hosted"));
   const supabase = createClient();
   const [savingId, setSavingId] = useState<string | null>(null);
 
