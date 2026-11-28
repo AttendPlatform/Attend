@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CalendarDays, Globe, MapPin, Twitter } from "lucide-react";
+import { AtSign, CalendarDays, Globe, MapPin } from "lucide-react";
 import { getCurrentUserProfile, getProfileById, getPublicProfileActivity, isProfileBlockedByCurrentUser } from "@/services";
 import { ProfileActions } from "./profile-actions";
 import { ProfileTabs } from "./profile-tabs";
@@ -83,7 +83,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#525252] sm:text-sm">
           {location && <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-[#737373]" />{location}</span>}
           {website && <a href={website.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-violet-800"><Globe className="h-4 w-4 text-[#737373]" />{website.label}</a>}
-          {twitter && <a href={twitter.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-violet-800"><Twitter className="h-4 w-4 text-[#737373]" />{twitter.label}</a>}
+          {twitter && <a href={twitter.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-violet-800"><AtSign className="h-4 w-4 text-[#737373]" />{twitter.label}</a>}
           <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[#737373]" />Member since {dateLabel(profile.created_at)}</span>
         </div>
 
