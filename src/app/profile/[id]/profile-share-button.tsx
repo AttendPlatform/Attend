@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Share2 } from "lucide-react";
 
 export function ProfileShareButton({ name }: { name: string }) {
   const [copied, setCopied] = useState(false);
@@ -27,12 +27,8 @@ export function ProfileShareButton({ name }: { name: string }) {
 
   return (
     <button type="button" onClick={shareProfile} className="inline-flex h-10 items-center gap-2 rounded-full bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800">
-      {copied ? <Check className="h-4 w-4" /> : navigatorShareIcon}
+      {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
       {copied ? "Link copied" : "Share profile"}
     </button>
   );
-}
-
-function navigatorShareIcon() {
-  return <Share2 className="h-4 w-4" />;
 }
