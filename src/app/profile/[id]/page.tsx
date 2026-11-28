@@ -39,7 +39,7 @@ function EventCard({ event }: { event: {
   start_at: string | null; city: string | null; state: string | null; is_online: boolean | null;
 } }) {
   return (
-    <Link href={event.slug ? `/events/${event.slug}` : `/events/${event.id}`} className="group block">
+    <Link href={`/events/${event.id}`} className="group block">
       <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white transition duration-200 hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-950/5">
         <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-violet-100 via-fuchsia-50 to-neutral-100">
           {event.cover_image ? <img src={event.cover_image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : (
