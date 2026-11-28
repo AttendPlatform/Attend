@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 type EventItem = {
   id: string; title: string; slug: string | null; cover_image: string | null;
   start_at: string | null; city: string | null; state: string | null;
-  is_online: boolean | null; participant_count: number | null;
+  is_online: boolean | null; participant_count: number | null; participation_model: string;
 };
 type CampaignItem = {
   id: string; title: string; slug: string | null; description: string | null;
@@ -51,7 +51,7 @@ function EventCard({ event }: { event: EventItem }) {
       {location && <p className="mt-1 text-[13px] text-[#5f5f5f]">{location}</p>}
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-[#737373]">
         <span>{event.participant_count ?? 0} going</span>
-        <span className="rounded-full bg-[#f5f3ff] px-2.5 py-1 font-medium text-violet-800">View event</span>
+        <span className="rounded-full bg-[#f5f3ff] px-2.5 py-1 font-medium text-violet-800">{event.participation_model === "free" ? "Free" : event.participation_model === "paid" ? "Ticketed" : event.participation_model === "external" ? "External" : "Registration"}</span>
       </div>
     </div>
   </a>;
@@ -81,7 +81,7 @@ export function ProfileTabs(props: Props) {
   const { isOwner, profileName, defaultVisibility, hostedEvents, attendedEvents, attendanceRecords, createdCampaigns, joinedCampaigns, initialTab } = props;
   const [activeTab, setActiveTab] = useState<"hosted" | "attended" | "campaigns">(initialTab ?? (isOwner ? "attended" : "hosted"));
   const supabase = createClient();
-  const [savingId, setSavingId] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);\n  const [showAllPast, setShowAllPast] = useState(false);
 
   const attendanceByEvent = new Map(attendanceRecords.map((record) => [record.event_id, record]));
   const visibleAttended = attendedEvents.filter((event) => {
@@ -90,7 +90,7 @@ export function ProfileTabs(props: Props) {
   }).length;
   const isUpcoming = (event: EventItem) => !event.start_at || new Date(event.start_at).getTime() >= Date.now();
   const upcoming = hostedEvents.filter(isUpcoming);
-  const past = hostedEvents.filter((event) => !isUpcoming(event));
+  const past = hostedEvents.filter((event) => !isUpcoming(event)).sort((a, b) => new Date(b.start_at ?? 0).getTime() - new Date(a.start_at ?? 0).getTime());
   const tabs = isOwner
     ? [{ id: "hosted" as const, label: "Hosted", count: hostedEvents.length }, { id: "attended" as const, label: "Attended", count: attendedEvents.length }, { id: "campaigns" as const, label: "Campaigns joined", count: joinedCampaigns.length }]
     : [{ id: "hosted" as const, label: "Hosted", count: hostedEvents.length }, { id: "attended" as const, label: "Attended", count: attendedEvents.length }, { id: "campaigns" as const, label: "Campaigns", count: createdCampaigns.length + joinedCampaigns.length }];
@@ -127,13 +127,13 @@ export function ProfileTabs(props: Props) {
       {!!past.length && <section className="mt-10">
         <h2 className="text-lg font-semibold tracking-tight text-[#171717]">Past events</h2>
         <div className="mt-4 divide-y divide-[#f0f0f0] rounded-[18px] border border-[#e5e5e5] bg-white">
-          {past.slice(0, 5).map((event) => <a key={event.id} href={"/events/" + event.id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-[#fafafa]">
+          {past.slice(0, showAllPast ? past.length : 5).map((event) => <a key={event.id} href={"/events/" + event.id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-[#fafafa]">
             <div className="h-12 w-12 flex-none overflow-hidden rounded-xl bg-[#f5f3ff]">{event.cover_image && <img src={event.cover_image} alt="" className="h-full w-full object-cover" />}</div>
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#171717]">{event.title}</p><p className="mt-1 text-xs text-[#737373]">{dateParts(event.start_at).detail} · {event.city || event.state || "Location not set"}</p></div>
             <span className="text-xs text-[#737373]">{event.participant_count ?? 0} attended</span>
           </a>)}
         </div>
-        {past.length > 5 && <p className="mt-3 text-sm font-semibold text-violet-700">View all {past.length} past events</p>}
+        {past.length > 5 && <button type="button" onClick={() => setShowAllPast((value) => !value)} className="mt-3 text-sm font-semibold text-violet-700">{showAllPast ? "Show fewer past events" : "View all " + past.length + " past events"}</button>}
       </section>}
     </div>}
 
