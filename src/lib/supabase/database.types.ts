@@ -678,6 +678,7 @@ export type Database = {
           id: string
           name: string | null
           participation_type: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility: string | null
           registration_data: Json
           status: Database["public"]["Enums"]["event_attendance_status"]
           user_id: string | null
@@ -688,6 +689,7 @@ export type Database = {
           id?: string
           name?: string | null
           participation_type?: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility?: string | null
           registration_data?: Json
           status?: Database["public"]["Enums"]["event_attendance_status"]
           user_id?: string | null
@@ -698,6 +700,7 @@ export type Database = {
           id?: string
           name?: string | null
           participation_type?: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility?: string | null
           registration_data?: Json
           status?: Database["public"]["Enums"]["event_attendance_status"]
           user_id?: string | null
