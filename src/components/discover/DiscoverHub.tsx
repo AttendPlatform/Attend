@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { Bookmark, CalendarDays, CircleUser, Image as ImageIcon, Search } from "lucide-react";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { CalendarDays, Image as ImageIcon, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getDiscoverData, type DiscoverResults } from "@/services/discover.service";
 import { parseDiscoverFiltersFromSearchParams, serializeDiscoverFiltersToSearchParams, type DiscoverFilters } from "@/types/discover";
@@ -75,30 +73,6 @@ export default function DiscoverHub({
 
   return (
     <main className="min-h-screen bg-neutral-50/40 pb-24 md:pb-16">
-      {/* MOBILE TOP BAR (Figma Discover / Default) */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-neutral-100 bg-white/95 px-5 py-3.5 backdrop-blur-md md:hidden">
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-neutral-950">
-          Discover<span className="text-violet-600">.</span>
-        </h1>
-        <div className="flex items-center gap-3 text-neutral-700">
-          <Link
-            href="/saved"
-            className="rounded-full p-1.5 transition hover:bg-neutral-100 hover:text-neutral-950"
-            aria-label="Saved events and campaigns"
-          >
-            <Bookmark className="h-5 w-5" />
-          </Link>
-          <NotificationBell />
-          <Link
-            href="/profile"
-            className="rounded-full p-1.5 transition hover:bg-neutral-100 hover:text-neutral-950"
-            aria-label="User profile"
-          >
-            <CircleUser className="h-5 w-5" />
-          </Link>
-        </div>
-      </header>
-
       {/* DESKTOP DISCOVER TITLE BANNER */}
       <section className="hidden border-b border-neutral-100 bg-white md:block">
         <div className="mx-auto max-w-7xl px-6 py-8">
