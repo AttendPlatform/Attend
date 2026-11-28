@@ -25,7 +25,20 @@ import { useAuthStore } from "@/stores/useAuthStore";
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const isDiscover = pathname === "/discover";
+  const routeTitle = (() => {
+    if (pathname === "/") return "Attend";
+    if (pathname === "/discover" || pathname.startsWith("/discover/")) return "Discover";
+    if (pathname === "/create" || pathname.startsWith("/create/")) return "Create";
+    if (pathname === "/profile" || pathname.startsWith("/profile/")) return "Profile";
+    if (pathname === "/saved" || pathname.startsWith("/saved/")) return "Saved";
+    if (pathname.startsWith("/events/")) return "Event";
+    if (pathname.startsWith("/campaign/")) return "Campaign";
+    if (pathname.startsWith("/dashboard")) return "Dashboard";
+    if (pathname.startsWith("/settings")) return "Settings";
+    if (pathname.startsWith("/admin")) return "Admin";
+    const segment = pathname.split("/").filter(Boolean)[0];
+    return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "Attend";
+  })();
   const { user, clearAuth } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -144,7 +157,7 @@ export function Header() {
    * =========================================================
    */
   return (
-    <header className={`sticky top-0 z-50 border-b border-neutral-100 bg-white/90 backdrop-blur-xl ${isDiscover ? "hidden md:block" : ""}`}>
+    <header className="sticky top-0 z-50 border-b border-neutral-100 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6">
 
         {/* =====================================================
@@ -152,10 +165,14 @@ export function Header() {
         ===================================================== */}
         <Link
           href="/"
-          className="text-xl font-bold tracking-tight"
+          className="hidden text-xl font-bold tracking-tight md:inline-flex"
         >
           Attend<span className="text-violet-600">.</span>
         </Link>
+
+        <div className="font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden" aria-label={routeTitle}>
+          {routeTitle}<span className="text-violet-600">.</span>
+        </div>
 
 
         {/* =====================================================
