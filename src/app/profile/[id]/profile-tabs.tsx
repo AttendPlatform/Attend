@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Eye, EyeOff, Ticket, Megaphone } from "lucide-react";
+import { Eye, EyeOff, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
@@ -50,7 +50,7 @@ function EventCard({ event }: { event: EventItem }) {
       <p className="mt-2 text-[13px] text-[#5f5f5f]">{date.detail}</p>
       {location && <p className="mt-1 text-[13px] text-[#5f5f5f]">{location}</p>}
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-[#737373]">
-        <span>{event.participant_count ?? 0} {event.participant_count === 1 ? "going" : "going"}</span>
+        <span>{event.participant_count ?? 0} going</span>
         <span className="rounded-full bg-[#f5f3ff] px-2.5 py-1 font-medium text-violet-800">View event</span>
       </div>
     </div>
