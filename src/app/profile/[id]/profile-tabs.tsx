@@ -120,6 +120,7 @@ export function ProfileTabs(props: Props) {
     </div>
 
     {activeTab === "hosted" && <div className="mt-6">
+      <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold tracking-tight text-[#171717]">Upcoming events</h2><span className="text-[13px] text-[#737373]">{upcoming.length}</span></div>
       {isOwner && <p className="mb-4 rounded-xl bg-[#f5f3ff] px-4 py-3 text-sm text-violet-900">Events you host are always public.</p>}
       <div className="grid gap-5 sm:grid-cols-2">
         {upcoming.slice(0, 6).map((event) => <EventCard key={event.id} event={event} />)}
@@ -158,6 +159,7 @@ export function ProfileTabs(props: Props) {
           {savingId && <p className="mt-2 text-xs text-[#737373]">Saving visibility…</p>}
         </section>
       : <div className="mt-6">
+          <h2 className="mb-4 text-lg font-semibold tracking-tight text-[#171717]">Events attended</h2>
           {attendedEvents.length ? <div className="grid gap-5 sm:grid-cols-2">{attendedEvents.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-6 text-sm text-[#737373]">No public attended events to show.</p>}
         </div>
     )}
@@ -177,6 +179,7 @@ export function ProfileTabs(props: Props) {
           {savingId && <p className="mt-2 text-xs text-[#737373]">Saving visibility…</p>}
         </section>
       : <div id="profile-campaigns" className="mt-6 space-y-8">
+          <h2 className="text-lg font-semibold tracking-tight text-[#171717]">Campaigns</h2>
           {!!createdCampaigns.length && <section><h2 className="mb-3 text-lg font-semibold text-[#171717]">Campaigns by {profileName.split(" ")[0]}</h2><p className="mb-4 text-sm text-[#5f5f5f]">Make your own flyer for their events and share it.</p><div className="space-y-3">{createdCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div></section>}
           {!!joinedCampaigns.length && <section><h2 className="mb-3 text-lg font-semibold text-[#171717]">Campaigns joined</h2><div className="space-y-3">{joinedCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div></section>}
           {!createdCampaigns.length && !joinedCampaigns.length && <p className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-6 text-sm text-[#737373]">No public campaigns to show.</p>}
