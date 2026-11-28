@@ -81,7 +81,8 @@ export function ProfileTabs(props: Props) {
   const { isOwner, profileName, defaultVisibility, hostedEvents, attendedEvents, attendanceRecords, createdCampaigns, joinedCampaigns, initialTab } = props;
   const [activeTab, setActiveTab] = useState<"hosted" | "attended" | "campaigns">(initialTab ?? (isOwner ? "attended" : "hosted"));
   const supabase = createClient();
-  const [savingId, setSavingId] = useState<string | null>(null);\n  const [showAllPast, setShowAllPast] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [showAllPast, setShowAllPast] = useState(false);
 
   const attendanceByEvent = new Map(attendanceRecords.map((record) => [record.event_id, record]));
   const visibleAttended = attendedEvents.filter((event) => {
