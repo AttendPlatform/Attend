@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, MapPin, Globe2, ArrowUpRight, Sparkles, UserRound, Ticket, Megaphone } from "lucide-react";
-import { getCurrentUserProfile, getProfileById, getPublicProfileActivity } from "@/services";
+import { getCurrentUserProfile, getProfileById, getPublicProfileActivity, isProfileBlockedByCurrentUser } from "@/services";
 import { ProfileShareButton } from "./profile-share-button";
 import { ProfileActions } from "./profile-actions";
 
@@ -139,7 +139,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
             <p className="mt-1 text-sm leading-6 text-[#77746e]">Share this profile so others can discover their events and campaigns.</p>
             <div className="mt-4"><ProfileShareButton name={name} /></div>
           </div>
-          <ProfileActions profileId={id} profileName={name} isOwner={isOwner} attendanceVisibility={profile.attendance_visibility ?? "public"} attendanceEvents={attended.map(event => ({ id: event.id, title: event.title }))} />
+          <ProfileActions profileId={id} profileName={name} isOwner={isOwner} attendanceVisibility={profile.attendance_visibility ?? "public"} attendanceEvents={attended.map(event => ({ id: event.id, title: event.title, visibility: (attendanceRecords.find((record) => record.event_id === event.id) as { profile_visibility?: string | null } | undefined)?.profile_visibility ?? "default" }))} />
           {isOwner && <div className="rounded-2xl bg-[#f0ecff] p-5"><div className="flex items-center gap-2 text-violet-800"><Sparkles className="h-4 w-4" /><p className="text-sm font-semibold">Your profile, your story</p></div><p className="mt-2 text-xs leading-5 text-violet-900/75">Hosted events and campaigns you create remain public. You can control the visibility of your attendance.</p><Link href="/profile/edit" className="mt-3 inline-flex text-sm font-semibold text-violet-800 hover:underline">Edit profile details <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link></div>}
         </aside>
       </div>
