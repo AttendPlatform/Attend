@@ -61,6 +61,11 @@ CREATE TABLE IF NOT EXISTS public.profile_notification_subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   subscriber_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   profile_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  new_events BOOLEAN NOT NULL DEFAULT true,
+  campaigns_joined BOOLEAN NOT NULL DEFAULT true,
+  events_attended BOOLEAN NOT NULL DEFAULT false,
+  delivery_mode TEXT NOT NULL DEFAULT 'prioritized' CHECK (delivery_mode IN ('highlights', 'prioritized')),
+  is_enabled BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   CONSTRAINT profile_notification_subscriptions_unique UNIQUE (subscriber_id, profile_id),
   CONSTRAINT profile_notification_subscriptions_not_self CHECK (subscriber_id <> profile_id)
@@ -82,41 +87,108 @@ CREATE POLICY "Users can subscribe to profiles"
         AND COALESCE(profile.allow_social_notifications, true) = true
     )
   );
+DROP POLICY IF EXISTS "Users can update their profile subscriptions" ON public.profile_notification_subscriptions;
+CREATE POLICY "Users can update their profile subscriptions"
+  ON public.profile_notification_subscriptions FOR UPDATE TO authenticated
+  USING (subscriber_id = (SELECT auth.uid()))
+  WITH CHECK (subscriber_id = (SELECT auth.uid()));
 DROP POLICY IF EXISTS "Users can unsubscribe from profiles" ON public.profile_notification_subscriptions;
 CREATE POLICY "Users can unsubscribe from profiles"
   ON public.profile_notification_subscriptions FOR DELETE TO authenticated
   USING (subscriber_id = (SELECT auth.uid()));
 
--- Notify subscribers when a followed profile publishes an event or campaign.
+-- Dispatch profile updates either immediately or as one daily highlight per profile.
+CREATE OR REPLACE FUNCTION public.dispatch_profile_update_notification(
+  p_user_id UUID,
+  p_profile_id UUID,
+  p_profile_name TEXT,
+  p_type TEXT,
+  p_title TEXT,
+  p_message TEXT,
+  p_action_url TEXT,
+  p_event_id UUID DEFAULT NULL,
+  p_campaign_id UUID DEFAULT NULL,
+  p_dedupe_key TEXT DEFAULT NULL,
+  p_delivery_mode TEXT DEFAULT 'prioritized',
+  p_metadata JSONB DEFAULT '{}'::jsonb
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_dedupe_key TEXT;
+BEGIN
+  IF p_delivery_mode = 'highlights' THEN
+    v_dedupe_key := 'profile-digest:' || p_profile_id::text || ':' || p_user_id::text || ':' || to_char(now(), 'YYYY-MM-DD');
+    INSERT INTO public.notifications (
+      user_id, type, category, title, message, action_label, action_url,
+      event_id, campaign_id, dedupe_key, priority, status, scheduled_for,
+      delivery_channel, presentation_format, metadata
+    ) VALUES (
+      p_user_id, 'profile_activity_digest', 'social', 'Daily profile highlights',
+      p_profile_name || ' shared new activity. Visit their profile to catch up.',
+      'View profile', '/profile/' || p_profile_id::text,
+      NULL, NULL, v_dedupe_key, 'low', 'scheduled', now() + interval '1 day',
+      'in_app', 'social', jsonb_build_object('profile_id', p_profile_id, 'source_type', p_type)
+    )
+    ON CONFLICT (user_id, dedupe_key) DO NOTHING;
+  ELSE
+    PERFORM public.create_notification_for_user(
+      p_user_id := p_user_id,
+      p_type := p_type,
+      p_category := 'social',
+      p_title := p_title,
+      p_message := p_message,
+      p_action_label := 'View profile',
+      p_action_url := p_action_url,
+      p_event_id := p_event_id,
+      p_campaign_id := p_campaign_id,
+      p_dedupe_key := p_dedupe_key,
+      p_priority := 'normal',
+      p_metadata := p_metadata
+    );
+  END IF;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.notify_profile_subscribers_of_event()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $function$
+DECLARE
+  v_profile_name TEXT;
 BEGIN
   IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
-    PERFORM public.create_notification_for_user(
-      p_user_id := subscription.subscriber_id,
-      p_type := 'profile_new_event',
-      p_category := 'social',
-      p_title := 'New event from a profile you're subscribed to',
-      p_message := COALESCE(NEW.title, 'A new event') || ' has been published.',
-      p_action_label := 'View event',
-      p_action_url := '/events/' || NEW.id::text,
-      p_event_id := NEW.id,
-      p_dedupe_key := 'profile-event:' || NEW.id::text || ':' || subscription.subscriber_id::text,
-      p_priority := 'normal',
-      p_metadata := jsonb_build_object('profile_id', NEW.creator_id)
-    )
-    FROM public.profile_notification_subscriptions subscription
-    WHERE subscription.profile_id = NEW.creator_id
-      AND subscription.subscriber_id <> NEW.creator_id
-      AND EXISTS (
-        SELECT 1 FROM public.profiles profile
-        WHERE profile.id = NEW.creator_id
-          AND COALESCE(profile.allow_social_notifications, true) = true
-      );
+    SELECT COALESCE(display_name, full_name, name, 'A profile member')
+      INTO v_profile_name
+      FROM public.profiles
+      WHERE id = NEW.creator_id AND COALESCE(allow_social_notifications, true) = true;
+
+    IF v_profile_name IS NOT NULL THEN
+      PERFORM public.dispatch_profile_update_notification(
+        subscription.subscriber_id,
+        NEW.creator_id,
+        v_profile_name,
+        'profile_new_event',
+        'New event from a profile you are subscribed to',
+        COALESCE(NEW.title, 'A new event') || ' has been published.',
+        '/events/' || NEW.id::text,
+        NEW.id,
+        NULL,
+        'profile-event:' || NEW.id::text || ':' || subscription.subscriber_id::text,
+        subscription.delivery_mode,
+        jsonb_build_object('profile_id', NEW.creator_id)
+      )
+      FROM public.profile_notification_subscriptions subscription
+      WHERE subscription.profile_id = NEW.creator_id
+        AND subscription.subscriber_id <> NEW.creator_id
+        AND subscription.is_enabled = true
+        AND subscription.new_events = true;
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -133,29 +205,41 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $function$
+DECLARE
+  v_profile_name TEXT;
+  v_event_creator UUID;
+  v_default_visibility TEXT;
 BEGIN
-  IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
-    PERFORM public.create_notification_for_user(
-      p_user_id := subscription.subscriber_id,
-      p_type := 'profile_new_campaign',
-      p_category := 'social',
-      p_title := 'New campaign from a profile you're subscribed to',
-      p_message := COALESCE(NEW.title, 'A new campaign') || ' has been published.',
-      p_action_label := 'View campaign',
-      p_action_url := '/campaign/' || NEW.slug,
-      p_campaign_id := NEW.id,
-      p_dedupe_key := 'profile-campaign:' || NEW.id::text || ':' || subscription.subscriber_id::text,
-      p_priority := 'normal',
-      p_metadata := jsonb_build_object('profile_id', NEW.creator_id)
-    )
-    FROM public.profile_notification_subscriptions subscription
-    WHERE subscription.profile_id = NEW.creator_id
-      AND subscription.subscriber_id <> NEW.creator_id
-      AND EXISTS (
-        SELECT 1 FROM public.profiles profile
-        WHERE profile.id = NEW.creator_id
-          AND COALESCE(profile.allow_social_notifications, true) = true
-      );
+  IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) AND NEW.event_id IS NOT NULL THEN
+    SELECT creator_id INTO v_event_creator FROM public.events WHERE id = NEW.event_id;
+    SELECT COALESCE(display_name, full_name, name, 'A profile member'), attendance_visibility
+      INTO v_profile_name, v_default_visibility
+      FROM public.profiles
+      WHERE id = NEW.creator_id AND COALESCE(allow_social_notifications, true) = true;
+
+    IF v_profile_name IS NOT NULL
+      AND v_event_creator IS DISTINCT FROM NEW.creator_id
+      AND COALESCE(NEW.profile_visibility, v_default_visibility, 'public') = 'public' THEN
+      PERFORM public.dispatch_profile_update_notification(
+        subscription.subscriber_id,
+        NEW.creator_id,
+        v_profile_name,
+        'profile_campaign_joined',
+        'A new campaign participation',
+        v_profile_name || ' created a flyer for ' || COALESCE((SELECT title FROM public.events WHERE id = NEW.event_id), 'an event') || '.',
+        '/campaign/' || NEW.slug,
+        NULL,
+        NEW.id,
+        'profile-campaign:' || NEW.id::text || ':' || subscription.subscriber_id::text,
+        subscription.delivery_mode,
+        jsonb_build_object('profile_id', NEW.creator_id, 'campaign_id', NEW.id)
+      )
+      FROM public.profile_notification_subscriptions subscription
+      WHERE subscription.profile_id = NEW.creator_id
+        AND subscription.subscriber_id <> NEW.creator_id
+        AND subscription.is_enabled = true
+        AND subscription.campaigns_joined = true;
+    END IF;
   END IF;
   RETURN NEW;
 END;
