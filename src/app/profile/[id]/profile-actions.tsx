@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, Check, ChevronDown, Copy, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
+import { Bell, BellOff, ChevronDown, Copy, Flag, MoreHorizontal, QrCode, ShieldBan, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
@@ -17,11 +17,25 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
   const [visibility, setVisibility] = useState(attendanceVisibility === "private" ? "private" : "public");
   const [savingVisibility, setSavingVisibility] = useState(false);
   const [eventVisibility, setEventVisibility] = useState<Record<string, string>>(() => Object.fromEntries(attendanceEvents.map((event) => [event.id, event.visibility])));
 
-  useEffect(() => {\n    let active = true;\n    const loadSubscription = async () => {\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user) { if (active) setLoadingSubscriptions(false); return; }\n      const db = supabase as unknown as { from: (table: string) => any };\n      const { data } = await db.from("profile_notification_subscriptions").select("id").eq("subscriber_id", user.id).eq("profile_id", profileId).maybeSingle();\n      if (active) { setSubscribed(Boolean(data)); setLoadingSubscriptions(false); }\n    };\n    loadSubscription();\n    return () => { active = false; };\n  }, [profileId, supabase]);\n\n  const copyLink = async () => {
+  useEffect(() => {
+    let active = true;
+    const loadSubscription = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { if (active) setLoadingSubscriptions(false); return; }
+      const db = supabase as unknown as { from: (table: string) => any };
+      const { data } = await db.from("profile_notification_subscriptions").select("id").eq("subscriber_id", user.id).eq("profile_id", profileId).maybeSingle();
+      if (active) { setSubscribed(Boolean(data)); setLoadingSubscriptions(false); }
+    };
+    loadSubscription();
+    return () => { active = false; };
+  }, [profileId, supabase]);
+
+  const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       toast.success("Profile link copied");
@@ -98,6 +112,7 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
     const { error } = await db.from("profile_blocks").upsert({ blocker_id: user.id, blocked_profile_id: profileId }, { onConflict: "blocker_id,blocked_profile_id" });
     setBusy(false);
     if (error) { toast.error("Could not block this profile"); return; }
+    await db.from("profile_notification_subscriptions").delete().eq("subscriber_id", user.id).eq("profile_id", profileId);
     toast.success("Profile blocked");
     setDialog(null);
     router.push("/discover");
