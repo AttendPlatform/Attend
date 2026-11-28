@@ -135,7 +135,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         <aside className="space-y-4 lg:sticky lg:top-6">
           <div className="rounded-2xl border border-[#e9e7e2] bg-white p-5">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-700">Share this profile</p>
-            <h2 className="mt-2 text-lg font-semibold text-[#25231f]">Know someone who should connect?</h2>
+            <h2 className="mt-2 text-lg font-semibold text-[#25231f]">Know someone who should see this?</h2>
             <p className="mt-1 text-sm leading-6 text-[#77746e]">Share this profile so others can discover their events and campaigns.</p>
             <div className="mt-4"><ProfileShareButton name={name} /></div>
           </div>
