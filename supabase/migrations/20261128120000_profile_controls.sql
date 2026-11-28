@@ -192,12 +192,12 @@ BEGIN
       v_notification_type := 'profile_new_event';
       v_notification_title := 'New event from a profile you are subscribed to';
       v_notification_message := COALESCE(NEW.title, 'A new event') || ' has been published.';
-      v_dedupe_key := 'profile-event:' || NEW.id::text || ':' || subscription.subscriber_id::text;
+      v_dedupe_key := 'profile-event:' || NEW.id::text;
     ELSE
       v_notification_type := 'profile_event_updated';
       v_notification_title := 'Event details updated';
       v_notification_message := COALESCE(NEW.title, 'An event') || ' has updated date, location or participation details.';
-      v_dedupe_key := 'profile-event-update:' || NEW.id::text || ':' || COALESCE(NEW.updated_at::text, now()::text) || ':' || subscription.subscriber_id::text;
+      v_dedupe_key := 'profile-event-update:' || NEW.id::text || ':' || COALESCE(NEW.updated_at::text, now()::text);
     END IF;
 
     PERFORM public.dispatch_profile_update_notification(
@@ -210,7 +210,7 @@ BEGIN
       '/events/' || NEW.id::text,
       NEW.id,
       NULL,
-      v_dedupe_key,
+      v_dedupe_key || ':' || subscription.subscriber_id::text,
       subscription.delivery_mode,
       jsonb_build_object('profile_id', NEW.creator_id)
     )
