@@ -6,7 +6,7 @@ import { ProfileTabs } from "./profile-tabs";
 import { ProfilePrivacySettings } from "./profile-privacy-settings";
 import { ProfileShareCard } from "./profile-share-card";
 
-interface PageProps { params: Promise<{ id: string }>; searchParams?: Promise<{ preview?: string }> }
+interface PageProps { params: Promise<{ id: string }>; searchParams?: Promise<{ preview?: string; tab?: string }> }
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat("en-NG", { month: "long", year: "numeric" }).format(new Date(value));
@@ -113,6 +113,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
           attendanceRecords={attendanceRecords}
           createdCampaigns={createdCampaigns}
           joinedCampaigns={joinedCampaigns}
+          initialTab={query.tab === "attended" || query.tab === "campaigns" ? query.tab : isOwner ? "attended" : "hosted"}
         />
       </main>
 
@@ -129,7 +130,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
                 <div className="min-w-0"><p className="truncate text-sm font-semibold text-[#171717]">{campaign.title}</p><p className="mt-1 text-xs text-[#737373]">{campaign.generations ?? 0} creations</p></div>
               </a>)}
             </div>
-            <a href="#profile-campaigns" onClick={() => undefined} className="mt-3 inline-flex text-[13px] font-semibold text-violet-800">See all {createdCampaigns.length} campaigns</a>
+            <a href={"/profile/" + id + "?tab=campaigns#profile-campaigns"}} className="mt-3 inline-flex text-[13px] font-semibold text-violet-800">See all {createdCampaigns.length} campaigns</a>
           </section>
           <ProfileShareCard profileName={name} />
         </>}
