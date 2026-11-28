@@ -1,0 +1,184 @@
+"use client";
+
+import { useState } from "react";
+import { CalendarDays, Eye, EyeOff, Ticket, Megaphone } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { toast } from "@/hooks/use-toast";
+
+type EventItem = {
+  id: string; title: string; slug: string | null; cover_image: string | null;
+  start_at: string | null; city: string | null; state: string | null;
+  is_online: boolean | null; participant_count: number | null;
+};
+type CampaignItem = {
+  id: string; title: string; slug: string | null; description: string | null;
+  generations: number | null; event_id: string | null; event_title: string | null;
+  profile_visibility: string | null; template_url: string | null;
+};
+type AttendanceItem = { id: string; event_id: string; profile_visibility?: string | null };
+type Props = {
+  isOwner: boolean;
+  profileName: string;
+  defaultVisibility: string;
+  hostedEvents: EventItem[];
+  attendedEvents: EventItem[];
+  attendanceRecords: AttendanceItem[];
+  createdCampaigns: CampaignItem[];
+  joinedCampaigns: CampaignItem[];
+};
+
+function dateParts(value: string | null) {
+  if (!value) return { day: "—", month: "TBA", detail: "Date to be announced" };
+  const date = new Date(value);
+  return {
+    day: new Intl.DateTimeFormat("en", { day: "2-digit" }).format(date),
+    month: new Intl.DateTimeFormat("en", { month: "short" }).format(date).toUpperCase(),
+    detail: new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(date),
+  };
+}
+
+function EventCard({ event }: { event: EventItem }) {
+  const date = dateParts(event.start_at);
+  const location = event.is_online ? "Online" : [event.city, event.state].filter(Boolean).join(", ");
+  return <a href={"/events/" + event.id} className="group block overflow-hidden rounded-[18px] border border-[#e5e5e5] bg-white transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5">
+    <div className="relative aspect-video overflow-hidden bg-[#ede9fe]">
+      {event.cover_image ? <img src={event.cover_image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="absolute inset-0 overflow-hidden"><div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#c4b5fd]" /><div className="absolute -bottom-10 left-6 h-32 w-32 rotate-12 rounded-3xl bg-[#ddd6fe]" /><div className="absolute left-3 top-3 rounded-lg bg-white px-3 py-1.5 text-center leading-none"><div className="text-[10px] font-bold tracking-wider text-violet-800">{date.month}</div><div className="mt-1 text-lg font-bold text-neutral-900">{date.day}</div></div></div>}
+    </div>
+    <div className="p-4">
+      <h3 className="text-[16px] font-semibold leading-5 text-[#171717] group-hover:text-violet-800">{event.title}</h3>
+      <p className="mt-2 text-[13px] text-[#5f5f5f]">{date.detail}</p>
+      {location && <p className="mt-1 text-[13px] text-[#5f5f5f]">{location}</p>}
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-[#737373]">
+        <span>{event.participant_count ?? 0} {event.participant_count === 1 ? "going" : "going"}</span>
+        <span className="rounded-full bg-[#f5f3ff] px-2.5 py-1 font-medium text-violet-800">View event</span>
+      </div>
+    </div>
+  </a>;
+}
+
+function CampaignCard({ campaign }: { campaign: CampaignItem }) {
+  return <a href={campaign.slug ? "/campaign/" + campaign.slug : "/discover"} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-[#e5e5e5] bg-white p-3 transition hover:shadow-md">
+    <div className="h-16 w-12 flex-none overflow-hidden rounded-lg bg-[#ede9fe]">{campaign.template_url ? <img src={campaign.template_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-violet-500"><Megaphone className="h-5 w-5" /></div>}</div>
+    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#171717] group-hover:text-violet-800">{campaign.title}</p>{campaign.event_title && <p className="mt-1 truncate text-xs text-[#737373]">For: {campaign.event_title}</p>}<p className="mt-1 text-xs text-[#8a8a8a]">{campaign.generations ?? 0} creations</p></div>
+  </a>;
+}
+
+function VisibilitySelect({ value, defaultVisibility, label, onChange }: { value: string | null; defaultVisibility: string; label: string; onChange: (value: string) => void }) {
+  const effective = value ?? defaultVisibility;
+  return <label className="inline-flex shrink-0 items-center gap-2 rounded-[10px] border border-[#d4d4d4] bg-white px-3 py-2 text-sm font-semibold text-[#262626]">
+    {effective === "public" ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+    <span className="sr-only">{label}</span>
+    <select aria-label={label} value={value ?? "default"} onChange={(event) => onChange(event.target.value)} className="max-w-[118px] bg-transparent text-sm outline-none">
+      <option value="default">Default ({defaultVisibility === "public" ? "Public" : "Only me"})</option>
+      <option value="public">Public</option>
+      <option value="private">Only me</option>
+    </select>
+  </label>;
+}
+
+export function ProfileTabs(props: Props) {
+  const { isOwner, profileName, defaultVisibility, hostedEvents, attendedEvents, attendanceRecords, createdCampaigns, joinedCampaigns } = props;
+  const [activeTab, setActiveTab] = useState<"hosted" | "attended" | "campaigns">(isOwner ? "attended" : "hosted");
+  const supabase = createClient();
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  const attendanceByEvent = new Map(attendanceRecords.map((record) => [record.event_id, record]));
+  const visibleAttended = attendedEvents.filter((event) => {
+    const override = attendanceByEvent.get(event.id)?.profile_visibility;
+    return (override ?? defaultVisibility) === "public";
+  }).length;
+  const isUpcoming = (event: EventItem) => !event.start_at || new Date(event.start_at).getTime() >= Date.now();
+  const upcoming = hostedEvents.filter(isUpcoming);
+  const past = hostedEvents.filter((event) => !isUpcoming(event));
+  const tabs = isOwner
+    ? [{ id: "hosted" as const, label: "Hosted", count: hostedEvents.length }, { id: "attended" as const, label: "Attended", count: attendedEvents.length }, { id: "campaigns" as const, label: "Campaigns joined", count: joinedCampaigns.length }]
+    : [{ id: "hosted" as const, label: "Hosted", count: hostedEvents.length }, { id: "attended" as const, label: "Attended", count: attendedEvents.length }, { id: "campaigns" as const, label: "Campaigns", count: createdCampaigns.length + joinedCampaigns.length }];
+
+  const updateEventVisibility = async (eventId: string, next: string) => {
+    setSavingId(eventId);
+    const { error } = await supabase.from("event_participants").update({ profile_visibility: next === "default" ? null : next }).eq("user_id", (await supabase.auth.getUser()).data.user?.id ?? "").eq("event_id", eventId);
+    setSavingId(null);
+    if (error) { toast.error("Could not update event visibility"); return; }
+    toast.success("Event visibility saved");
+    window.location.reload();
+  };
+
+  const updateCampaignVisibility = async (campaignId: string, next: string) => {
+    setSavingId(campaignId);
+    const { error } = await supabase.from("campaigns").update({ profile_visibility: next === "default" ? null : next }).eq("id", campaignId);
+    setSavingId(null);
+    if (error) { toast.error("Could not update campaign visibility"); return; }
+    toast.success("Campaign visibility saved");
+    window.location.reload();
+  };
+
+  return <div>
+    <div className="flex gap-1 border-b border-[#e5e5e5]">
+      {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={"relative shrink-0 px-3.5 py-3 text-[15px] " + (activeTab === tab.id ? "font-semibold text-[#0a0a0a]" : "font-medium text-[#5f5f5f] hover:text-[#171717]")}>{tab.label} <span className={activeTab === tab.id ? "font-medium text-[#5f5f5f]" : "font-medium"}>{tab.count}</span>{activeTab === tab.id && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-violet-700" />}</button>)}
+    </div>
+
+    {activeTab === "hosted" && <div className="mt-6">
+      {isOwner && <p className="mb-4 rounded-xl bg-[#f5f3ff] px-4 py-3 text-sm text-violet-900">Events you host are always public.</p>}
+      <div className="grid gap-5 sm:grid-cols-2">
+        {upcoming.slice(0, 6).map((event) => <EventCard key={event.id} event={event} />)}
+      </div>
+      {!upcoming.length && <p className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-6 text-sm text-[#737373]">No upcoming hosted events.</p>}
+      {!!past.length && <section className="mt-10">
+        <h2 className="text-lg font-semibold tracking-tight text-[#171717]">Past events</h2>
+        <div className="mt-4 divide-y divide-[#f0f0f0] rounded-[18px] border border-[#e5e5e5] bg-white">
+          {past.slice(0, 5).map((event) => <a key={event.id} href={"/events/" + event.id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-[#fafafa]">
+            <div className="h-12 w-12 flex-none overflow-hidden rounded-xl bg-[#f5f3ff]">{event.cover_image && <img src={event.cover_image} alt="" className="h-full w-full object-cover" />}</div>
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#171717]">{event.title}</p><p className="mt-1 text-xs text-[#737373]">{dateParts(event.start_at).detail} · {event.city || event.state || "Location not set"}</p></div>
+            <span className="text-xs text-[#737373]">{event.participant_count ?? 0} attended</span>
+          </a>)}
+        </div>
+        {past.length > 5 && <p className="mt-3 text-sm font-semibold text-violet-700">View all {past.length} past events</p>}
+      </section>}
+    </div>}
+
+    {activeTab === "attended" && (isOwner
+      ? <section className="mt-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div><h2 className="text-lg font-semibold tracking-tight text-[#171717]">Events you attended</h2><p className="mt-1 max-w-xl text-sm leading-6 text-[#5f5f5f]">Choose who can see each one on your profile. Events you host are always public.</p></div>
+            <span className="pt-1 text-[13px] text-[#5f5f5f]">{visibleAttended} of {attendedEvents.length} visible to visitors</span>
+          </div>
+          <div className="mt-4 overflow-hidden rounded-[18px] border border-[#e5e5e5] bg-white">
+            {attendedEvents.map((event, index) => {
+              const record = attendanceByEvent.get(event.id);
+              return <div key={event.id} className={"flex items-center gap-4 px-4 py-3.5 " + (index < attendedEvents.length - 1 ? "border-b border-[#f0f0f0]" : "")}>
+                <div className="h-14 w-14 flex-none overflow-hidden rounded-xl bg-[#f5f3ff]">{event.cover_image && <img src={event.cover_image} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold text-[#171717]">{event.title}</p><p className="mt-1 text-[13px] text-[#5f5f5f]">{dateParts(event.start_at).detail} · {event.city || event.state || "Location not set"}</p></div>
+                <VisibilitySelect value={record?.profile_visibility ?? null} defaultVisibility={defaultVisibility} label={"Visibility for " + event.title} onChange={(value) => updateEventVisibility(event.id, value)} />
+              </div>;
+            })}
+            {!attendedEvents.length && <p className="p-6 text-sm text-[#737373]">Events you attend will appear here.</p>}
+          </div>
+          {savingId && <p className="mt-2 text-xs text-[#737373]">Saving visibility…</p>}
+        </section>
+      : <div className="mt-6">
+          {attendedEvents.length ? <div className="grid gap-5 sm:grid-cols-2">{attendedEvents.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-6 text-sm text-[#737373]">No public attended events to show.</p>}
+        </div>
+    )}
+
+    {activeTab === "campaigns" && (isOwner
+      ? <section className="mt-5">
+          <h2 className="text-lg font-semibold tracking-tight text-[#171717]">Campaigns you joined</h2>
+          <p className="mt-1 max-w-xl text-sm leading-6 text-[#5f5f5f]">Flyers you made for other people&apos;s events. Campaigns you created stay public.</p>
+          <div className="mt-4 overflow-hidden rounded-[18px] border border-[#e5e5e5] bg-white">
+            {joinedCampaigns.map((campaign, index) => <div key={campaign.id} className={"flex items-center gap-4 px-4 py-3.5 " + (index < joinedCampaigns.length - 1 ? "border-b border-[#f0f0f0]" : "")}>
+              <div className="h-14 w-11 flex-none overflow-hidden rounded-lg bg-[#ede9fe]">{campaign.template_url && <img src={campaign.template_url} alt="" className="h-full w-full object-cover" />}</div>
+              <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold text-[#171717]">{campaign.title}</p><p className="mt-1 text-[13px] text-[#5f5f5f]">For: {campaign.event_title || "Event"}</p></div>
+              <VisibilitySelect value={campaign.profile_visibility} defaultVisibility={defaultVisibility} label={"Visibility for " + campaign.title} onChange={(value) => updateCampaignVisibility(campaign.id, value)} />
+            </div>)}
+            {!joinedCampaigns.length && <p className="p-6 text-sm text-[#737373]">Campaigns you create for other people&apos;s events will appear here.</p>}
+          </div>
+          {savingId && <p className="mt-2 text-xs text-[#737373]">Saving visibility…</p>}
+        </section>
+      : <div className="mt-6 space-y-8">
+          {!!createdCampaigns.length && <section><h2 className="mb-3 text-lg font-semibold text-[#171717]">Campaigns by {profileName.split(" ")[0]}</h2><p className="mb-4 text-sm text-[#5f5f5f]">Make your own flyer for their events and share it.</p><div className="space-y-3">{createdCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div></section>}
+          {!!joinedCampaigns.length && <section><h2 className="mb-3 text-lg font-semibold text-[#171717]">Campaigns joined</h2><div className="space-y-3">{joinedCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div></section>}
+          {!createdCampaigns.length && !joinedCampaigns.length && <p className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-6 text-sm text-[#737373]">No public campaigns to show.</p>}
+        </div>
+    )}
+  </div>;
+}
