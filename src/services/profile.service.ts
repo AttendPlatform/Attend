@@ -49,9 +49,6 @@ export async function getPublicProfileActivity(userId: string, includePrivateAtt
   const attendanceRows = attendanceResult.data ?? [];
   const attendedEventIds = Array.from(new Set(
     attendanceRows
-      .filter((row) => includePrivateAttendance
-        ? ((row as { profile_visibility?: string | null }).profile_visibility ?? "inherit") !== "private"
-        : true)
       .map((row) => row.event_id)
       .filter((eventId): eventId is string => eventId !== null),
   ));
