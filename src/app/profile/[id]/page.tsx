@@ -6,7 +6,7 @@ import { ProfileTabs } from "./profile-tabs";
 import { ProfilePrivacySettings } from "./profile-privacy-settings";
 import { ProfileShareCard } from "./profile-share-card";
 
-interface PageProps { params: Promise<{ id: string }>; searchParams?: Promise<{ preview?: string; tab?: string }> }
+interface PageProps { params: Promise<{ id: string }>; searchParams?: Promise<{ preview?: string | string[]; tab?: string | string[] }> }
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat("en-NG", { month: "long", year: "numeric" }).format(new Date(value));
@@ -35,7 +35,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const profile = await getProfileById(id);
   if (!profile) notFound();
 
-  const isPreview = query.preview === "1" && user?.id === id;
+  const previewParam = Array.isArray(query.preview) ? query.preview[0] : query.preview;\n  const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;\n  const isPreview = previewParam === "1" && user?.id === id;
   const isOwner = user?.id === id && !isPreview;
   if (!isOwner && !isPreview && await isProfileBlockedByCurrentUser(id)) notFound();
 
@@ -105,7 +105,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
     <div className="mx-auto flex max-w-[1120px] flex-col items-start gap-8 px-4 pt-7 sm:px-6 lg:flex-row lg:gap-8">
       <main className="min-w-0 w-full flex-[999_1_560px]">
         <ProfileTabs
-          key={id + ":" + (query.preview ?? "") + ":" + (query.tab ?? "")}
+          key={id + ":" + (previewParam ?? "") + ":" + (tabParam ?? "")}
           isOwner={isOwner}
           profileName={name}
           defaultVisibility={profile.attendance_visibility ?? "public"}
@@ -114,7 +114,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
           attendanceRecords={attendanceRecords}
           createdCampaigns={createdCampaigns}
           joinedCampaigns={joinedCampaigns}
-          initialTab={query.tab === "hosted" || query.tab === "attended" || query.tab === "campaigns" ? query.tab : isOwner ? "attended" : "hosted"}
+          initialTab={tabParam === "hosted" || tabParam === "attended" || tabParam === "campaigns" ? tabParam : isOwner ? "attended" : "hosted"}
         />
       </main>
 
