@@ -9,6 +9,13 @@ ALTER TABLE public.campaigns
   ADD COLUMN IF NOT EXISTS profile_visibility TEXT
   CHECK (profile_visibility IS NULL OR profile_visibility IN ('public', 'private'));
 
+DROP POLICY IF EXISTS "Campaign creators can update their profile visibility" ON public.campaigns;
+CREATE POLICY "Campaign creators can update their profile visibility"
+  ON public.campaigns
+  FOR UPDATE TO authenticated
+  USING (creator_id = (SELECT auth.uid()))
+  WITH CHECK (creator_id = (SELECT auth.uid()));
+
 COMMENT ON COLUMN public.campaigns.profile_visibility IS
   'Per-campaign profile visibility override for participant-created campaigns. NULL inherits profiles.attendance_visibility.';
 
