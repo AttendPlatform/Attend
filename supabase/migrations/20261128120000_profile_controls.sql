@@ -150,7 +150,12 @@ BEGIN
     )
     FROM public.profile_notification_subscriptions subscription
     WHERE subscription.profile_id = NEW.creator_id
-      AND subscription.subscriber_id <> NEW.creator_id;
+      AND subscription.subscriber_id <> NEW.creator_id
+      AND EXISTS (
+        SELECT 1 FROM public.profiles profile
+        WHERE profile.id = NEW.creator_id
+          AND COALESCE(profile.allow_social_notifications, true) = true
+      );
   END IF;
   RETURN NEW;
 END;
