@@ -60,7 +60,7 @@ export async function getPublicProfileActivity(
   let attendedEvents: Array<{
     id: string; title: string; slug: string | null; cover_image: string | null;
     start_at: string | null; city: string | null; state: string | null;
-    is_online: boolean | null; participant_count: number | null;
+    is_online: boolean | null; participant_count: number | null; participation_model: string;
   }> = [];
 
   if (attendedEventIds.length) {
