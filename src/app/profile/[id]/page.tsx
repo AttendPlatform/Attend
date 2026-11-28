@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Globe, MapPin, Twitter } from "lucide-react";
 import { getCurrentUserProfile, getProfileById, getPublicProfileActivity, isProfileBlockedByCurrentUser } from "@/services";
