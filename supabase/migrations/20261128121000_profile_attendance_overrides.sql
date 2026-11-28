@@ -5,6 +5,13 @@ ALTER TABLE public.event_participants
   ADD COLUMN IF NOT EXISTS profile_visibility TEXT
   CHECK (profile_visibility IS NULL OR profile_visibility IN ('public', 'private'));
 
+ALTER TABLE public.campaigns
+  ADD COLUMN IF NOT EXISTS profile_visibility TEXT
+  CHECK (profile_visibility IS NULL OR profile_visibility IN ('public', 'private'));
+
+COMMENT ON COLUMN public.campaigns.profile_visibility IS
+  'Per-campaign profile visibility override for participant-created campaigns. NULL inherits profiles.attendance_visibility.';
+
 COMMENT ON COLUMN public.event_participants.profile_visibility IS
   'Per-event profile visibility override. NULL inherits profiles.attendance_visibility.';
 
@@ -30,5 +37,67 @@ WHERE e.status = 'published'
   AND COALESCE(ep.profile_visibility, p.attendance_visibility, 'public') = 'public';
 
 GRANT SELECT ON public.public_event_attendees TO anon, authenticated;
+
+
+-- Notify subscribers when a member RSVPs to a public event.
+CREATE OR REPLACE FUNCTION public.notify_profile_subscribers_of_attendance()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_profile_name TEXT;
+  v_default_visibility TEXT;
+  v_event_title TEXT;
+BEGIN
+  IF NEW.user_id IS NULL
+    OR NEW.status NOT IN ('attending', 'registered', 'ticketed', 'attended')
+    OR (TG_OP = 'UPDATE' AND OLD.status IS NOT DISTINCT FROM NEW.status AND OLD.profile_visibility IS NOT DISTINCT FROM NEW.profile_visibility) THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT COALESCE(display_name, full_name, name, 'A profile member'), attendance_visibility
+    INTO v_profile_name, v_default_visibility
+    FROM public.profiles
+    WHERE id = NEW.user_id
+      AND COALESCE(allow_social_notifications, true) = true;
+
+  SELECT title INTO v_event_title
+    FROM public.events
+    WHERE id = NEW.event_id AND status = 'published';
+
+  IF v_profile_name IS NOT NULL
+    AND v_event_title IS NOT NULL
+    AND COALESCE(NEW.profile_visibility, v_default_visibility, 'public') = 'public' THEN
+    PERFORM public.dispatch_profile_update_notification(
+      subscription.subscriber_id,
+      NEW.user_id,
+      v_profile_name,
+      'profile_event_attended',
+      'A profile you are subscribed to is attending an event',
+      v_profile_name || ' is attending ' || v_event_title || '.',
+      '/events/' || NEW.event_id::text,
+      NEW.event_id,
+      NULL,
+      'profile-attendance:' || NEW.id::text || ':' || subscription.subscriber_id::text,
+      subscription.delivery_mode,
+      jsonb_build_object('profile_id', NEW.user_id, 'event_id', NEW.event_id)
+    )
+    FROM public.profile_notification_subscriptions subscription
+    WHERE subscription.profile_id = NEW.user_id
+      AND subscription.subscriber_id <> NEW.user_id
+      AND subscription.is_enabled = true
+      AND subscription.events_attended = true;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_attendance ON public.event_participants;
+CREATE TRIGGER trg_notify_profile_subscribers_attendance
+AFTER INSERT OR UPDATE OF status, profile_visibility ON public.event_participants
+FOR EACH ROW EXECUTE FUNCTION public.notify_profile_subscribers_of_attendance();
 
 COMMIT;
