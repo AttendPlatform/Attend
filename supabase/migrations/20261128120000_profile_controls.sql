@@ -172,6 +172,8 @@ BEGIN
 
   IF TG_OP = 'UPDATE'
     AND OLD.status IS NOT DISTINCT FROM NEW.status
+    AND OLD.title IS NOT DISTINCT FROM NEW.title
+    AND OLD.online_url IS NOT DISTINCT FROM NEW.online_url
     AND OLD.start_at IS NOT DISTINCT FROM NEW.start_at
     AND OLD.end_at IS NOT DISTINCT FROM NEW.end_at
     AND OLD.city IS NOT DISTINCT FROM NEW.city
@@ -196,7 +198,7 @@ BEGIN
     ELSE
       v_notification_type := 'profile_event_updated';
       v_notification_title := 'Event details updated';
-      v_notification_message := COALESCE(NEW.title, 'An event') || ' has updated date, location or participation details.';
+      v_notification_message := COALESCE(NEW.title, 'An event') || ' has updated event details.';
       v_dedupe_key := 'profile-event-update:' || NEW.id::text || ':' || COALESCE(NEW.updated_at::text, now()::text);
     END IF;
 
@@ -227,7 +229,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_event ON public.events;
 CREATE TRIGGER trg_notify_profile_subscribers_event
-AFTER INSERT OR UPDATE OF status, start_at, end_at, city, state, venue_name, participation_config, participation_model ON public.events
+AFTER INSERT OR UPDATE OF status, title, start_at, end_at, city, state, venue_name, online_url, participation_config, participation_model ON public.events
 FOR EACH ROW EXECUTE FUNCTION public.notify_profile_subscribers_of_event();
 
 CREATE OR REPLACE FUNCTION public.notify_profile_subscribers_of_campaign()
