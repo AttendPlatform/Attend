@@ -18,16 +18,20 @@ export async function getCurrentUserProfile() {
   return { user, profile: profile ?? null };
 }
 
-export async function getPublicProfileActivity(userId: string, includePrivateAttendance = false) {
+export async function getPublicProfileActivity(
+  userId: string,
+  includePrivateAttendance = false,
+  defaultVisibility: string = "public"
+) {
   const supabase = await createClient();
 
   const [eventsResult, campaignsResult, attendanceResult] = await Promise.all([
     supabase.from("events")
-      .select("id, title, slug, cover_image, start_at, city, state, is_online, status")
+      .select("id, title, slug, cover_image, start_at, city, state, is_online, participant_count, status")
       .eq("creator_id", userId).eq("status", "published")
       .order("start_at", { ascending: true, nullsFirst: false }),
     supabase.from("campaigns")
-      .select("id, title, slug, description, status, generations, created_at, event_id")
+      .select("id, title, slug, description, status, generations, created_at, event_id, profile_visibility")
       .eq("creator_id", userId).eq("status", "published")
       .order("created_at", { ascending: false }),
     includePrivateAttendance
@@ -55,21 +59,64 @@ export async function getPublicProfileActivity(userId: string, includePrivateAtt
 
   let attendedEvents: Array<{
     id: string; title: string; slug: string | null; cover_image: string | null;
-    start_at: string | null; city: string | null; state: string | null; is_online: boolean | null;
+    start_at: string | null; city: string | null; state: string | null;
+    is_online: boolean | null; participant_count: number | null;
   }> = [];
 
   if (attendedEventIds.length) {
     const { data, error } = await supabase.from("events")
-      .select("id, title, slug, cover_image, start_at, city, state, is_online")
+      .select("id, title, slug, cover_image, start_at, city, state, is_online, participant_count")
       .in("id", attendedEventIds).eq("status", "published")
       .order("start_at", { ascending: false, nullsFirst: false });
     if (error) throw error;
     attendedEvents = data ?? [];
   }
 
+  const campaignRows = campaignsResult.data ?? [];
+  const campaignEventIds = Array.from(new Set(
+    campaignRows.map((campaign) => campaign.event_id).filter((eventId): eventId is string => Boolean(eventId)),
+  ));
+  const parentEventsResult = campaignEventIds.length
+    ? await supabase.from("events").select("id, creator_id, title").in("id", campaignEventIds)
+    : { data: [], error: null };
+  if (parentEventsResult.error) throw parentEventsResult.error;
+
+  const parentEvents = new Map((parentEventsResult.data ?? []).map((event) => [event.id, event]));
+  const campaignIds = campaignRows.map((campaign) => campaign.id);
+  const templatesResult = campaignIds.length
+    ? await supabase.from("campaign_templates").select("campaign_id, asset_url").in("campaign_id", campaignIds).eq("is_active", true)
+    : { data: [], error: null };
+  if (templatesResult.error) throw templatesResult.error;
+
+  const templateByCampaign = new Map<string, string>();
+  for (const template of templatesResult.data ?? []) {
+    if (!templateByCampaign.has(template.campaign_id)) templateByCampaign.set(template.campaign_id, template.asset_url);
+  }
+
+  const campaignsWithContext = campaignRows.map((campaign) => ({
+    ...campaign,
+    event_title: campaign.event_id ? parentEvents.get(campaign.event_id)?.title ?? null : null,
+    template_url: templateByCampaign.get(campaign.id) ?? null,
+  }));
+
+  const createdCampaigns = campaignsWithContext.filter((campaign) => {
+    const parent = campaign.event_id ? parentEvents.get(campaign.event_id) : null;
+    return !parent || parent.creator_id === userId;
+  });
+
+  const allJoinedCampaigns = campaignsWithContext.filter((campaign) => {
+    const parent = campaign.event_id ? parentEvents.get(campaign.event_id) : null;
+    return Boolean(parent && parent.creator_id !== userId);
+  });
+
+  const joinedCampaigns = includePrivateAttendance
+    ? allJoinedCampaigns
+    : allJoinedCampaigns.filter((campaign) => (campaign.profile_visibility ?? defaultVisibility) === "public");
+
   return {
     createdEvents: eventsResult.data ?? [],
-    createdCampaigns: campaignsResult.data ?? [],
+    createdCampaigns,
+    joinedCampaigns,
     attendedEvents,
     attendanceRecords: attendanceRows,
   };
