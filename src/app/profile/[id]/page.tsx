@@ -105,6 +105,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
     <div className="mx-auto flex max-w-[1120px] flex-col items-start gap-8 px-4 pt-7 sm:px-6 lg:flex-row lg:gap-8">
       <main className="min-w-0 w-full flex-[999_1_560px]">
         <ProfileTabs
+          key={id + ":" + (query.preview ?? "") + ":" + (query.tab ?? "")}
           isOwner={isOwner}
           profileName={name}
           defaultVisibility={profile.attendance_visibility ?? "public"}
