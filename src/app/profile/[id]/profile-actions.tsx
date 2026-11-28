@@ -84,7 +84,7 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
       if (error) toast.error("Could not update notification settings");
       else { setSubscribed(false); toast.success("Profile notifications turned off"); }
     } else {
-      const { error } = await db.from("profile_notification_subscriptions").upsert({ subscriber_id: user.id, profile_id: profileId }, { onConflict: "subscriber_id,profile_id" });
+      const { error } = await db.from("profile_notification_subscriptions").insert({ subscriber_id: user.id, profile_id: profileId });
       if (error) toast.error("Could not turn on profile notifications");
       else { setSubscribed(true); toast.success("You'll be notified about public updates"); }
     }
@@ -109,7 +109,7 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { toast.error("Sign in to block this profile"); setBusy(false); return; }
     const db = supabase as unknown as { from: (table: string) => any };
-    const { error } = await db.from("profile_blocks").upsert({ blocker_id: user.id, blocked_profile_id: profileId }, { onConflict: "blocker_id,blocked_profile_id" });
+    const { error } = await db.from("profile_blocks").insert({ blocker_id: user.id, blocked_profile_id: profileId });
     setBusy(false);
     if (error) { toast.error("Could not block this profile"); return; }
     await db.from("profile_notification_subscriptions").delete().eq("subscriber_id", user.id).eq("profile_id", profileId);
@@ -168,7 +168,7 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
         <div role="dialog" aria-modal="true" aria-labelledby="profile-action-title" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
           <div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Attend community</p><h2 id="profile-action-title" className="mt-2 text-xl font-semibold text-neutral-950">{dialog === "report" ? "Report this profile" : dialog === "block" ? "Block this profile?" : "Share profile QR"}</h2></div><button onClick={() => setDialog(null)} aria-label="Close" className="rounded-full p-2 text-neutral-400 hover:bg-neutral-100"><X className="h-5 w-5" /></button></div>
           {dialog === "report" && <div className="mt-5 space-y-3"><label className="block text-sm font-medium text-neutral-700">What's the issue?<select value={reason} onChange={e => setReason(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm"><option>Inappropriate content</option><option>Impersonation</option><option>Harassment or bullying</option><option>Spam</option><option>Other</option></select></label><label className="block text-sm font-medium text-neutral-700">Additional details (optional)<textarea value={details} onChange={e => setDetails(e.target.value)} rows={3} maxLength={1000} className="mt-2 w-full rounded-xl border border-neutral-200 p-3 text-sm" placeholder="Tell us a little more…" /></label><button onClick={submitReport} disabled={busy} className="h-11 w-full rounded-full bg-violet-700 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Submitting…" : "Submit report"}</button></div>}
-          {dialog === "block" && <div className="mt-5"><p className="text-sm leading-6 text-neutral-600">You won't see {profileName}'s profile or updates in your Attend experience. They won't be notified that you blocked them.</p><button onClick={blockProfile} disabled={busy} className="mt-5 h-11 w-full rounded-full bg-neutral-950 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Blocking…" : "Block profile"}</button></div>}
+          {dialog === "block" && <div className="mt-5"><p className="text-sm leading-6 text-neutral-600">This profile will be hidden from your profile visits. {profileName} won't be notified that you blocked them.</p><button onClick={blockProfile} disabled={busy} className="mt-5 h-11 w-full rounded-full bg-neutral-950 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Blocking…" : "Block profile"}</button></div>}
           {dialog === "qr" && <div className="mt-5 flex flex-col items-center"><div className="rounded-2xl border border-neutral-200 bg-white p-3"><img alt={`QR code for ${profileName}'s profile`} width="220" height="220" src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`} /></div><p className="mt-3 text-sm text-neutral-500">Scan to open this profile on Attend.</p><button onClick={copyLink} className="mt-4 text-sm font-semibold text-violet-700">Copy profile link</button></div>}
         </div>
       </div>}
