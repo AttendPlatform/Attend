@@ -174,7 +174,7 @@ export function ProfileTabs(props: Props) {
           </div>
           {savingId && <p className="mt-2 text-xs text-[#737373]">Saving visibility…</p>}
         </section>
-      : <div className="mt-6 space-y-8">
+      : <div id="profile-campaigns" className="mt-6 space-y-8">
           {!!createdCampaigns.length && <section><h2 className="mb-3 text-lg font-semibold text-[#171717]">Campaigns by {profileName.split(" ")[0]}</h2><p className="mb-4 text-sm text-[#5f5f5f]">Make your own flyer for their events and share it.</p><div className="space-y-3">{createdCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div></section>}
           {!!joinedCampaigns.length && <section><h2 className="mb-3 text-lg font-semibold text-[#171717]">Campaigns joined</h2><div className="space-y-3">{joinedCampaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}</div></section>}
           {!createdCampaigns.length && !joinedCampaigns.length && <p className="rounded-2xl border border-dashed border-[#d4d4d4] bg-white p-6 text-sm text-[#737373]">No public campaigns to show.</p>}
