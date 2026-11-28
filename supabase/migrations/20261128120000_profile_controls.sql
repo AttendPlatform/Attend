@@ -78,4 +78,73 @@ CREATE POLICY "Users can unsubscribe from profiles"
   ON public.profile_notification_subscriptions FOR DELETE TO authenticated
   USING (subscriber_id = (SELECT auth.uid()));
 
+-- Notify subscribers when a followed profile publishes an event or campaign.
+CREATE OR REPLACE FUNCTION public.notify_profile_subscribers_of_event()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+BEGIN
+  IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
+    PERFORM public.create_notification_for_user(
+      p_user_id := subscription.subscriber_id,
+      p_type := 'profile_new_event',
+      p_category := 'social',
+      p_title := 'New event from someone you follow',
+      p_message := COALESCE(NEW.title, 'A new event') || ' has been published.',
+      p_action_label := 'View event',
+      p_action_url := '/events/' || NEW.id::text,
+      p_event_id := NEW.id,
+      p_dedupe_key := 'profile-event:' || NEW.id::text || ':' || subscription.subscriber_id::text,
+      p_priority := 'normal',
+      p_metadata := jsonb_build_object('profile_id', NEW.creator_id)
+    )
+    FROM public.profile_notification_subscriptions subscription
+    WHERE subscription.profile_id = NEW.creator_id
+      AND subscription.subscriber_id <> NEW.creator_id;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_event ON public.events;
+CREATE TRIGGER trg_notify_profile_subscribers_event
+AFTER INSERT OR UPDATE OF status ON public.events
+FOR EACH ROW EXECUTE FUNCTION public.notify_profile_subscribers_of_event();
+
+CREATE OR REPLACE FUNCTION public.notify_profile_subscribers_of_campaign()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+BEGIN
+  IF NEW.status = 'published' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
+    PERFORM public.create_notification_for_user(
+      p_user_id := subscription.subscriber_id,
+      p_type := 'profile_new_campaign',
+      p_category := 'social',
+      p_title := 'New campaign from someone you follow',
+      p_message := COALESCE(NEW.title, 'A new campaign') || ' has been published.',
+      p_action_label := 'View campaign',
+      p_action_url := '/campaign/' || NEW.slug,
+      p_campaign_id := NEW.id,
+      p_dedupe_key := 'profile-campaign:' || NEW.id::text || ':' || subscription.subscriber_id::text,
+      p_priority := 'normal',
+      p_metadata := jsonb_build_object('profile_id', NEW.creator_id)
+    )
+    FROM public.profile_notification_subscriptions subscription
+    WHERE subscription.profile_id = NEW.creator_id
+      AND subscription.subscriber_id <> NEW.creator_id;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS trg_notify_profile_subscribers_campaign ON public.campaigns;
+CREATE TRIGGER trg_notify_profile_subscribers_campaign
+AFTER INSERT OR UPDATE OF status ON public.campaigns
+FOR EACH ROW EXECUTE FUNCTION public.notify_profile_subscribers_of_campaign();
+
 COMMIT;
