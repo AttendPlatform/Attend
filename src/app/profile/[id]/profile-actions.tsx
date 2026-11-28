@@ -6,9 +6,9 @@ import { Bell, BellOff, Check, ChevronDown, Copy, Flag, MoreHorizontal, QrCode, 
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
-type Props = { profileId: string; profileName: string; isOwner: boolean; attendanceVisibility: string };
+type Props = { profileId: string; profileName: string; isOwner: boolean; attendanceVisibility: string; attendanceEvents: Array<{ id: string; title: string }> };
 
-export function ProfileActions({ profileId, profileName, isOwner, attendanceVisibility }: Props) {
+export function ProfileActions({ profileId, profileName, isOwner, attendanceVisibility, attendanceEvents }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -19,6 +19,7 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
   const [subscribed, setSubscribed] = useState(false);
   const [visibility, setVisibility] = useState(attendanceVisibility === "private" ? "private" : "public");
   const [savingVisibility, setSavingVisibility] = useState(false);
+  const [eventVisibility, setEventVisibility] = useState<Record<string, string>>({});
 
   const copyLink = async () => {
     try {
@@ -28,6 +29,17 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
     } catch {
       toast.error("Could not copy the profile link");
     }
+  };
+
+  const saveEventVisibility = async (eventId: string, next: string) => {
+    setEventVisibility((current) => ({ ...current, [eventId]: next }));
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const db = supabase as unknown as { from: (table: string) => any };
+    const { error } = await db.from("event_participants").update({ profile_visibility: next === "default" ? null : next }).eq("user_id", user.id).eq("event_id", eventId);
+    if (error) { toast.error("Could not update this event visibility"); return; }
+    toast.success("Event visibility saved");
+    router.refresh();
   };
 
   const saveVisibility = async (next: string) => {
@@ -107,6 +119,11 @@ export function ProfileActions({ profileId, profileName, isOwner, attendanceVisi
           </button>
         </div>
         {savingVisibility && <p className="mt-2 text-xs text-neutral-400">Saving…</p>}
+        <div className="mt-6 border-t border-neutral-100 pt-5">
+          <h4 className="text-sm font-semibold text-neutral-900">Attended events</h4>
+          <p className="mt-1 text-xs leading-5 text-neutral-500">Choose a different visibility for individual events, or let the default apply.</p>
+          {attendanceEvents.length ? <div className="mt-3 divide-y divide-neutral-100">{attendanceEvents.map((event) => <div key={event.id} className="flex items-center justify-between gap-3 py-3"><span className="min-w-0 truncate text-sm text-neutral-700">{event.title}</span><select aria-label={"Visibility for " + event.title} value={eventVisibility[event.id] ?? "default"} onChange={(e) => saveEventVisibility(event.id, e.target.value)} className="max-w-[130px] rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs"><option value="default">Use default</option><option value="public">Public</option><option value="private">Only me</option></select></div>)}</div> : <p className="mt-3 text-sm text-neutral-500">Your attended events will appear here when available.</p>}
+        </div>
         <a href="/settings/notifications" className="mt-4 inline-flex text-sm font-semibold text-violet-700 hover:text-violet-900">Notification settings</a>
       </div>
     );
