@@ -1204,6 +1204,7 @@ export type Database = {
           created_at: string
           description: string | null
           event_id: string | null
+          profile_id: string | null
           id: string
           reason: string
           reporter_id: string | null
@@ -1216,6 +1217,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_id?: string | null
+          profile_id?: string | null
           id?: string
           reason: string
           reporter_id?: string | null
@@ -1228,6 +1230,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_id?: string | null
+          profile_id?: string | null
           id?: string
           reason?: string
           reporter_id?: string | null
