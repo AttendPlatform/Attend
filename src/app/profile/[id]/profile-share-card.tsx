@@ -5,9 +5,11 @@ import { Copy } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 export function ProfileShareCard({ profileName }: { profileName: string }) {
-  const [qrUrl, setQrUrl] = useState("");\n  const [profileUrl, setProfileUrl] = useState("");
+  const [qrUrl, setQrUrl] = useState("");
+  const [profileUrl, setProfileUrl] = useState("");
   useEffect(() => {
-    setProfileUrl(window.location.href);\n    setQrUrl("https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=" + encodeURIComponent(window.location.href));
+    setProfileUrl(window.location.href);
+    setQrUrl("https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=" + encodeURIComponent(window.location.href));
   }, []);
   const copy = async () => {
     try { await navigator.clipboard.writeText(window.location.href); toast.success("Profile link copied"); }
