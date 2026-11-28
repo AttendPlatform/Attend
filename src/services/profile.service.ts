@@ -27,7 +27,7 @@ export async function getPublicProfileActivity(
 
   const [eventsResult, campaignsResult, attendanceResult] = await Promise.all([
     supabase.from("events")
-      .select("id, title, slug, cover_image, start_at, city, state, is_online, participant_count, status")
+      .select("id, title, slug, cover_image, start_at, city, state, is_online, participant_count, participation_model, status")
       .eq("creator_id", userId).eq("status", "published")
       .order("start_at", { ascending: true, nullsFirst: false }),
     supabase.from("campaigns")
@@ -65,7 +65,7 @@ export async function getPublicProfileActivity(
 
   if (attendedEventIds.length) {
     const { data, error } = await supabase.from("events")
-      .select("id, title, slug, cover_image, start_at, city, state, is_online, participant_count")
+      .select("id, title, slug, cover_image, start_at, city, state, is_online, participant_count, participation_model")
       .in("id", attendedEventIds).eq("status", "published")
       .order("start_at", { ascending: false, nullsFirst: false });
     if (error) throw error;
@@ -101,7 +101,7 @@ export async function getPublicProfileActivity(
 
   const createdCampaigns = campaignsWithContext.filter((campaign) => {
     const parent = campaign.event_id ? parentEvents.get(campaign.event_id) : null;
-    return !parent || parent.creator_id === userId;
+    return campaign.event_id ? parent?.creator_id === userId : true;
   });
 
   const allJoinedCampaigns = campaignsWithContext.filter((campaign) => {
