@@ -74,3 +74,17 @@ export async function getPublicProfileActivity(userId: string, includePrivateAtt
     attendanceRecords: attendanceRows,
   };
 }
+
+export async function isProfileBlockedByCurrentUser(profileId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const db = supabase as unknown as { from: (table: string) => any };
+  const { data, error } = await db.from("profile_blocks")
+    .select("id")
+    .eq("blocker_id", user.id)
+    .eq("blocked_profile_id", profileId)
+    .maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+}
