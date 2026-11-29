@@ -63,7 +63,8 @@ export default function DiscoverHub({
 
     const unfetchedIds = results.events
       .map((event) => event.id)
-      .filter((id) => !fetchedSocialRef.current.ids.has(id));
+      .filter((id) => !fetchedSocialRef.current.ids.has(id))
+      .slice(0, 100);
 
     if (unfetchedIds.length === 0) {
       return;
