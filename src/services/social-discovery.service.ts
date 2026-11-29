@@ -198,7 +198,9 @@ export async function optInAndRegisterOwnContactIdentifiers(input: {
     input.phone,
     input.defaultCountryCode ?? DEFAULT_CONTACT_COUNTRY_CODE
   );
-  const emailHash = computeEmailHmac(input.email ?? user.email ?? null);
+  const effectiveEmail =
+    input.email !== undefined ? input.email : (user.email ?? null);
+  const emailHash = computeEmailHmac(effectiveEmail);
 
   if (!phoneHash && !emailHash) {
     throw new Error(
