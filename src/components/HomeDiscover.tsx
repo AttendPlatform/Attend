@@ -29,7 +29,10 @@ export default function HomeDiscover({
 }: Props) {
   const [activeCategory, setActiveCategory] = useState("all");
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  const [socialAttendance, setSocialAttendance] = useState<SocialAttendanceMap>({});
+  const [socialAttendance, setSocialAttendance] = useState<{
+    ownerId: string | null;
+    map: SocialAttendanceMap;
+  }>({ ownerId: null, map: {} });
   const fetchedBatchKeyRef = useRef<string | null>(null);
 
   const eventIdsKey = useMemo(
@@ -53,7 +56,7 @@ export default function HomeDiscover({
     const eventIds = events.map((event) => event.id);
     getSocialAttendanceForEventsAction(eventIds).then((res) => {
       if (active && res.ok) {
-        setSocialAttendance(res.attendance);
+        setSocialAttendance({ ownerId: userId, map: res.attendance });
       }
     });
 
@@ -62,7 +65,10 @@ export default function HomeDiscover({
     };
   }, [userId, eventIdsKey, events]);
 
-  const visibleSocialAttendance = userId ? socialAttendance : undefined;
+  const visibleSocialAttendance =
+    userId && socialAttendance.ownerId === userId
+      ? socialAttendance.map
+      : undefined;
 
   const filteredEvents = useMemo(() => {
     if (activeCategory === "all") return events;
