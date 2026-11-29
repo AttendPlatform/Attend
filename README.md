@@ -83,6 +83,13 @@ Attend is an event discovery, participation, and campaign platform. It establish
 - Next.js `unstable_cache` data caching with `updateTag` invalidation, explicit column projections, and SQL-level audience filters to minimize Supabase egress quota usage
 - Admin controls for recovery delays, social triggers, notification templates, and chunked platform broadcasts with preview and approval safeguards
 
+### 13. Privacy-Conscious Social Discovery (`src/services/social-discovery.service.ts`, `src/lib/security/contact-hmac.ts`, `src/components/social`)
+- Explicit opt-in Contact Discovery using E.164 phone/email normalization and server-only `CONTACT_MATCH_PEPPER` HMAC-SHA256 matching (`match_user_contacts` RPC with 500-identifier batch cap, 5 calls/hour rate limiting in `contact_sync_attempts`, and zero raw address book storage)
+- Granular attendance privacy controls (`public`, `connections`, `private`) and disconnect/purge controls (`disconnect_contact_discovery` RPC) in `/settings/notifications`
+- `ContactDiscoveryModal` supporting the native Contact Picker API alongside manual and CSV/VCF import fallbacks
+- `FriendsAttendingBadge` on Home, Discover, and Event Detail pages powered by a single-batch `get_social_attendance_for_events` RPC (zero N+1 queries and short-circuiting for anonymous viewers)
+- Privacy-aware friend-attending notifications triggered on new RSVPs in `attendance.service.ts`, respecting `attendance_visibility`, user notification preferences, and admin `social_triggers`
+
 ## Project Directory Structure
 
 ```text
@@ -103,7 +110,8 @@ Attend/
 ├── scripts/                # Automated verification suites and CI runners
 │   ├── smart-notifications/ # Smart notifications and engagement verification suites
 │   │   ├── week1/          # Week 1 Smart notification foundation, recovery, and milestone 1 suites
-│   │   └── week2/          # Week 2 Promotions, banners, and admin verification suites
+│   │   ├── week2/          # Week 2 Promotions, banners, and admin verification suites
+│   │   └── week3/          # Week 3 Social discovery, privacy, and milestone 2 suites
 │   └── v1-phase/           # Attend V1 milestone and weekly verification suites
 │       ├── milestones/     # Core milestone suites (milestones 0 through 4)
 │       ├── week1/          # Week 1 Location abstraction and event creation suites
@@ -113,7 +121,7 @@ Attend/
 ├── src/
 │   ├── app/                # Next.js App Router pages and route handlers
 │   │   ├── about/          # Public About page
-│   │   ├── actions/        # Server Actions (attendance, organizer, promotions, saved)
+│   │   ├── actions/        # Server Actions (attendance, organizer, promotions, saved, social)
 │   │   ├── admin/          # Platform admin promotions console (/admin/promotions)
 │   │   ├── auth/           # OAuth callback and email confirmation route handlers
 │   │   ├── campaign/       # Public campaign view and share route
@@ -149,6 +157,7 @@ Attend/
 │   │   ├── navigation/     # AppShell, Footer, Header, and MobileNav
 │   │   ├── notifications/  # Toast, bell, and dropdown notifications
 │   │   ├── providers/      # Context providers (Auth, Theme)
+│   │   ├── social/         # ContactDiscoveryModal and FriendsAttendingBadge
 │   │   └── ui/             # Primitives and shared UI controls
 │   ├── hooks/              # Custom React hooks (useNotifications, useToast)
 │   ├── lib/                # Core libraries and utility abstractions
@@ -305,12 +314,12 @@ Development follows a focused solo engineering cadence of **4 hours per day, 4 d
 
 Detailed workflows, branch naming conventions, quality requirements, and daily operating procedures are documented in:
 - [CONTRIBUTING.md](CONTRIBUTING.md): Daily development protocol, branching strategy, and PR instructions
-- [docs/smart_notification_implementation_plan.md](docs/smart_notification_implementation_plan.md): Smart notification and engagement implementation plan (Week 1 completed; Weeks 2-3 scheduled at 4 hours/day, 4 days/week)
+- [docs/smart_notification_implementation_plan.md](docs/smart_notification_implementation_plan.md): Smart notification and engagement implementation plan (Weeks 1-3 completed at 4 hours/day, 4 days/week)
 - [docs/v1_implementation_plan.md](docs/v1_implementation_plan.md): Complete phase-by-phase architectural roadmap and day-by-day objectives
 - [.github/pull_request_template.md](.github/pull_request_template.md): Standard Pull Request description template
 
 ### Daily Workflow Summary
-1. Work from the active weekly parent branch cut from `main` (e.g. `feat/w1-smart-notifications-foundation`, `feat/w2-promotions-banners-admin`).
+1. Work from the active weekly parent branch cut from `main` (e.g. `feat/w1-smart-notifications-foundation`, `feat/w2-promotions-banners-admin`, `feat/w3-social-discovery-release`).
 2. Implement the day's 4-hour deliverables with clean, atomic commits following Conventional Commits.
 3. Pass all verification checks (`npm test`, `npx tsc --noEmit`, `npm run build`, and relevant `verify:sn-*` suites).
 4. At the end of each week, open a Pull Request targeting `main` using the PR template and merge once all checks pass.
