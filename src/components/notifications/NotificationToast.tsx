@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, CalendarDays, MapPin, Sparkles, X } from "lucide-react";
 import type { Notification } from "@/lib/notifications/types";
@@ -41,6 +41,16 @@ export function NotificationToast({
   const a11y = getVisualPopupAccessibilityProps(notification);
   const actionUrl = sanitizeNotificationActionUrl(notification.action_url);
   const handleDismiss = onDismiss ?? onClose;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        handleDismiss();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleDismiss]);
 
   if (!isVisual) {
     return (
