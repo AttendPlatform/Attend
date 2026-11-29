@@ -100,28 +100,22 @@ export function ContactDiscoveryModal({
   onSettingsChange,
 }: ContactDiscoveryModalProps) {
   const titleId = useId();
-  const [settings, setSettings] = useState<SocialPrivacySettings>(initialSettings);
-  const [consentChecked, setConsentChecked] = useState(
-    initialSettings.allow_contact_discovery
+  const [localSettings, setLocalSettings] =
+    useState<SocialPrivacySettings | null>(null);
+  const [consentCheckedInput, setConsentCheckedInput] = useState<boolean | null>(
+    null
   );
   const [ownPhone, setOwnPhone] = useState("");
-  const [ownEmail, setOwnEmail] = useState(userEmail ?? "");
+  const [ownEmailInput, setOwnEmailInput] = useState<string | null>(null);
   const [countryCode, setCountryCode] = useState("+234");
   const [rawContactsInput, setRawContactsInput] = useState("");
   const [syncResult, setSyncResult] = useState<ContactSyncResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    setSettings(initialSettings);
-    setConsentChecked(initialSettings.allow_contact_discovery);
-  }, [initialSettings]);
-
-  useEffect(() => {
-    if (userEmail && !ownEmail) {
-      setOwnEmail(userEmail);
-    }
-  }, [userEmail, ownEmail]);
+  const settings = localSettings ?? initialSettings;
+  const consentChecked = consentCheckedInput ?? settings.allow_contact_discovery;
+  const ownEmail = ownEmailInput ?? userEmail ?? "";
 
   useEffect(() => {
     if (!open) return;
@@ -165,7 +159,7 @@ export function ContactDiscoveryModal({
         return;
       }
 
-      setSettings(res.settings);
+      setLocalSettings(res.settings);
       onSettingsChange?.(res.settings);
       toast.success("Contact discovery enabled.");
     });
@@ -273,8 +267,8 @@ export function ContactDiscoveryModal({
         allow_contact_discovery: false,
         contact_discovery_consented_at: null,
       };
-      setSettings(nextSettings);
-      setConsentChecked(false);
+      setLocalSettings(nextSettings);
+      setConsentCheckedInput(false);
       setSyncResult(null);
       setRawContactsInput("");
       onSettingsChange?.(nextSettings);
@@ -410,7 +404,7 @@ export function ContactDiscoveryModal({
                 id="own-contact-email"
                 type="email"
                 value={ownEmail}
-                onChange={(event) => setOwnEmail(event.target.value)}
+                onChange={(event) => setOwnEmailInput(event.target.value)}
                 placeholder="you@example.com"
                 disabled={isPending}
                 className="mt-1.5 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
@@ -421,7 +415,7 @@ export function ContactDiscoveryModal({
               <input
                 type="checkbox"
                 checked={consentChecked}
-                onChange={(event) => setConsentChecked(event.target.checked)}
+                onChange={(event) => setConsentCheckedInput(event.target.checked)}
                 disabled={isPending}
                 className="mt-0.5 h-4 w-4 rounded border-neutral-300 text-violet-600 focus:ring-violet-500"
               />
