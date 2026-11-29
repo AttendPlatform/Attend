@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { getSocialAttendanceForEventsAction } from "@/app/actions/social";
+import { useAuthStore } from "@/stores/useAuthStore";
 import type { Category, Event, Campaign } from "@/types/home";
+import type { SocialAttendanceMap } from "@/types/social";
 import { getCategory, getCampaignEvent } from "@/lib/utils/home-helpers";
 import { HomeCategoryFilters } from "@/components/home/HomeCategoryFilters";
 import { HomeEventsSection } from "@/components/home/HomeEventsSection";
@@ -25,6 +28,41 @@ export default function HomeDiscover({
   campaignError,
 }: Props) {
   const [activeCategory, setActiveCategory] = useState("all");
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const [socialAttendance, setSocialAttendance] = useState<SocialAttendanceMap>({});
+  const fetchedBatchKeyRef = useRef<string | null>(null);
+
+  const eventIdsKey = useMemo(
+    () => events.map((event) => event.id).join(","),
+    [events]
+  );
+
+  useEffect(() => {
+    if (!userId || events.length === 0) {
+      fetchedBatchKeyRef.current = null;
+      return;
+    }
+
+    const batchKey = `${userId}:${eventIdsKey}`;
+    if (fetchedBatchKeyRef.current === batchKey) {
+      return;
+    }
+    fetchedBatchKeyRef.current = batchKey;
+
+    let active = true;
+    const eventIds = events.map((event) => event.id);
+    getSocialAttendanceForEventsAction(eventIds).then((res) => {
+      if (active && res.ok) {
+        setSocialAttendance(res.attendance);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, eventIdsKey, events]);
+
+  const visibleSocialAttendance = userId ? socialAttendance : undefined;
 
   const filteredEvents = useMemo(() => {
     if (activeCategory === "all") return events;
@@ -79,7 +117,11 @@ export default function HomeDiscover({
           onSelectCategory={setActiveCategory}
         />
 
-        <HomeEventsSection events={filteredEvents} error={eventError} />
+        <HomeEventsSection
+          events={filteredEvents}
+          error={eventError}
+          socialAttendanceByEventId={visibleSocialAttendance}
+        />
 
         <div className="mt-8 sm:hidden">
           <Link
