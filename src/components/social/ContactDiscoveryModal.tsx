@@ -53,14 +53,14 @@ const MAX_CLIENT_CONTACTS = 500;
 function parseRawContactLines(rawText: string): ContactInputItem[] {
   const tokens = rawText
     .split(/[\n,;]+/)
-    .map((token) => token.trim())
+    .map((token) => token.replace(/^["']+|["']+$/g, "").trim())
     .filter(Boolean);
 
   const items: ContactInputItem[] = [];
   for (const token of tokens) {
     if (token.includes("@")) {
       items.push({ email: token });
-    } else {
+    } else if (/\d/.test(token)) {
       items.push({ phone: token });
     }
     if (items.length >= MAX_CLIENT_CONTACTS) {
