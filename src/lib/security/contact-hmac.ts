@@ -135,6 +135,10 @@ export function hashContactBatch(
   let skippedCount = 0;
 
   for (const item of rawContacts) {
+    if (hashSet.size >= MAX_CONTACT_BATCH_SIZE) {
+      break;
+    }
+
     let matchedAny = false;
 
     const phoneHash = computePhoneHmac(
@@ -142,14 +146,14 @@ export function hashContactBatch(
       defaultCountryCode,
       options.pepperOverride
     );
-    if (phoneHash) {
+    if (phoneHash && hashSet.size < MAX_CONTACT_BATCH_SIZE) {
       hashSet.add(phoneHash);
       phoneCount += 1;
       matchedAny = true;
     }
 
     const emailHash = computeEmailHmac(item.email, options.pepperOverride);
-    if (emailHash) {
+    if (emailHash && hashSet.size < MAX_CONTACT_BATCH_SIZE) {
       hashSet.add(emailHash);
       emailCount += 1;
       matchedAny = true;
@@ -158,14 +162,10 @@ export function hashContactBatch(
     if (!matchedAny) {
       skippedCount += 1;
     }
-
-    if (hashSet.size >= MAX_CONTACT_BATCH_SIZE) {
-      break;
-    }
   }
 
   return {
-    hashes: Array.from(hashSet).slice(0, MAX_CONTACT_BATCH_SIZE),
+    hashes: Array.from(hashSet),
     phoneCount,
     emailCount,
     skippedCount,
