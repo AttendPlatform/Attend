@@ -21,6 +21,7 @@ import { isEventSaved } from "@/services/saved.service";
 import { getUserEventAttendance } from "@/services/attendance.service";
 import { getSocialAttendanceForEvents } from "@/services/social-discovery.service";
 import type { Event } from "@/types/home";
+import type { SocialAttendanceMap } from "@/types/social";
 
 import AvatarStack from "@/components/ui/AvatarStack";
 import { FriendsAttendingBadge } from "@/components/social";
@@ -340,7 +341,9 @@ export default async function PublicEventPage({
   const [isSaved, userAttendance, socialAttendanceMap] = await Promise.all([
     user ? isEventSaved(event.id, user.id) : Promise.resolve(false),
     user ? getUserEventAttendance(event.id, user.id) : Promise.resolve(null),
-    user ? getSocialAttendanceForEvents(user.id, [event.id]) : Promise.resolve({}),
+    user
+      ? getSocialAttendanceForEvents(user.id, [event.id])
+      : Promise.resolve<SocialAttendanceMap>({}),
   ]);
   const friendsAttending = socialAttendanceMap[event.id] ?? [];
 
