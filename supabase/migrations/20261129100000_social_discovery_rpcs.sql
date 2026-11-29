@@ -40,7 +40,7 @@ AS $$
 DECLARE
   v_user_id UUID := auth.uid();
   v_allow_discovery BOOLEAN := false;
-  v_input_count INT := COALESCE(array_length(p_hmac_hashes, 1), 0);
+  v_input_count INT := COALESCE(cardinality(p_hmac_hashes), 0);
   v_recent_attempts INT := 0;
   v_valid_hashes TEXT[];
 BEGIN
@@ -276,7 +276,9 @@ BEGIN
   IF v_trigger_value IS NOT NULL THEN
     v_social_enabled := COALESCE((v_trigger_value->>'enabled')::boolean, true);
     v_friend_enabled := COALESCE((v_trigger_value->>'friend_attending_enabled')::boolean, true);
-    v_min_threshold := GREATEST(COALESCE((v_trigger_value->>'min_mutual_threshold')::int, 1), 1);
+    IF COALESCE(v_trigger_value->>'min_mutual_threshold', '') ~ '^\d+$' THEN
+      v_min_threshold := GREATEST((v_trigger_value->>'min_mutual_threshold')::int, 1);
+    END IF;
   END IF;
 
   IF NOT v_social_enabled OR NOT v_friend_enabled THEN
