@@ -230,6 +230,27 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_sync_attempts: {
+        Row: {
+          created_at: string
+          hash_count: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          hash_count?: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hash_count?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_connections: {
         Row: {
           connected_user_id: string
@@ -1409,6 +1430,10 @@ export type Database = {
         }
         Returns: string
       }
+      disconnect_contact_discovery: {
+        Args: never
+        Returns: boolean
+      }
       expire_old_notifications: { Args: never; Returns: number }
       get_campaign_analytics: {
         Args: { campaign_uuid: string }
@@ -1437,6 +1462,18 @@ export type Database = {
           event_type: string
           share_platform: string
           source: string
+        }[]
+      }
+      get_friend_attending_notification_recipients: {
+        Args: { p_event_id: string }
+        Returns: {
+          actor_display_name: string
+          event_city: string | null
+          event_cover_image: string | null
+          event_start_at: string | null
+          event_title: string
+          event_venue_name: string | null
+          recipient_user_id: string
         }[]
       }
       get_my_notification_preferences: {
@@ -1493,6 +1530,17 @@ export type Database = {
           why_recommended: string | null
         }[]
       }
+      get_social_attendance_for_events: {
+        Args: { p_event_ids: string[] }
+        Returns: {
+          avatar_url: string | null
+          display_name: string | null
+          event_id: string
+          source: string
+          user_id: string
+          username: string | null
+        }[]
+      }
       get_unread_notification_count: { Args: never; Returns: number }
       increment_campaign_download: {
         Args: { campaign_uuid: string }
@@ -1514,6 +1562,16 @@ export type Database = {
       mark_notification_read: {
         Args: { p_notification_id: string }
         Returns: boolean
+      }
+      match_user_contacts: {
+        Args: { p_hmac_hashes: string[] }
+        Returns: {
+          avatar_url: string | null
+          connected_user_id: string
+          display_name: string | null
+          source: string
+          username: string | null
+        }[]
       }
       process_smart_notification: {
         Args: {
