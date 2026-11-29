@@ -157,6 +157,7 @@ Attend/
 │   │   ├── dashboard/      # Roster CSV formatting and export engine
 │   │   ├── location/       # Pluggable location layer and bounding box filters
 │   │   ├── notifications/  # Smart notification engine, recovery rules, visual guards, push, and client
+│   │   ├── security/       # E.164 normalization and HMAC-SHA256 contact matching helpers
 │   │   ├── supabase/       # Supabase browser, server, and proxy clients
 │   │   ├── utils/          # Formatting helpers, promotion session storage, and error handlers
 │   │   └── validations/    # Registration and promotions Zod schemas and rules
@@ -170,7 +171,8 @@ Attend/
 │   │   ├── organizer.service.ts
 │   │   ├── profile.service.ts
 │   │   ├── promotions.service.ts
-│   │   └── saved.service.ts
+│   │   ├── saved.service.ts
+│   │   └── social-discovery.service.ts
 │   ├── stores/             # Client-side Zustand state stores
 │   │   ├── useAuthStore.ts
 │   │   ├── useCampaignBuilderStore.ts
@@ -184,7 +186,9 @@ Attend/
 │       ├── events.ts
 │       ├── home.ts
 │       ├── index.ts
-│       └── notifications.ts
+│       ├── notifications.ts
+│       ├── promotions.ts
+│       └── social.ts
 ├── supabase/
 │   ├── migrations/         # PostgreSQL schema migrations and RLS policies
 │   │   ├── 20260922202204_remote_schema.sql
@@ -203,7 +207,8 @@ Attend/
 │   │   ├── 20261117100000_promotions_and_social_discovery.sql
 │   │   ├── 20261127100000_promotions_featured_metric_rpc.sql
 │   │   ├── 20261127110000_banner_interaction_rpc.sql
-│   │   └── 20261127120000_notification_templates_admin_rls.sql
+│   │   ├── 20261127120000_notification_templates_admin_rls.sql
+│   │   └── 20261129100000_social_discovery_rpcs.sql
 │   ├── .gitignore          # Supabase CLI local ignore rules
 │   └── config.toml         # Local development configuration and CLI settings
 ├── worker/                 # Custom PWA service worker
@@ -236,6 +241,7 @@ npm install
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+CONTACT_MATCH_PEPPER=your-server-only-hmac-pepper
 ```
 
 4. Start the local development server:
@@ -258,6 +264,8 @@ npm test
 | Command | Scope | Coverage |
 | :--- | :--- | :--- |
 | `npm test` | Complete Test Suite | Runs all active milestone verification suites (M0, M1, M2, M3, M4: 325 automated checks) |
+| `npm run verify:sn-m2` | Smart Notifications Milestone 2 | Full Smart Notifications, Promotions & Social Discovery acceptance audit across all 11 verification areas |
+| `npm run verify:sn-w3-d9` | Smart Notifications Week 3 Days 9-10 | E.164 normalization, server-side HMAC-SHA256 contact matching, rate limiting, attendance privacy isolation, friend badges, and Escape accessibility |
 | `npm run verify:sn-w2-d6` | Smart Notifications Week 2 Days 6-8 | Featured events service/showcase, responsive promotional banners, decoupled banner analytics RPC, admin 4-tab console, trigger/template/broadcast controls, and zero em dashes |
 | `npm run verify:sn-w2-d5` | Smart Notifications Week 2 Day 5 | Platform-admin auth guard, promotions & banners schema, RLS boundaries, social privacy view, and TypeScript contracts |
 | `npm run verify:sn-m1` | Smart Notifications Week 1 Milestone 1 | End-to-end Week 1 audit: bell/dropdown/center, quiet hours, scheduled promotion, lifecycle & campaign analytics preservation, abandoned recovery rules, visual popup security/queue precedence, and Web Push |
