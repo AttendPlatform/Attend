@@ -413,14 +413,15 @@ feat/w3-social-discovery-release       (Week 3 Parent Branch - Completed, Days 9
 
 1. **Create Week 3 Parent Branch & Protected Contact Matching** (2 hrs) [DONE]:
    - Cut `feat/w3-social-discovery-release` from `main`.
-   - Create `src/lib/security/contact-hmac.ts`: `normalizePhoneToE164(phone, defaultCountryCode = '+234')`, `normalizeEmail(email)`, and `computeContactHmac(normalizedIdentifier)` using `HMAC-SHA256` with server-only `CONTACT_MATCH_PEPPER`.
-   - Create `public.match_user_contacts(p_hmac_hashes TEXT[])` (`SECURITY DEFINER` RPC) enforcing rate limiting (max 5 sync calls/hour), batch cap (500 hashes), and `profiles.allow_contact_discovery = true` consent gating without storing raw contact lists.
+   - Create `src/lib/security/contact-hmac.ts`: `normalizePhoneToE164(phone, defaultCountryCode = '+234')`, `normalizeEmail(email)`, `computeContactHmac(normalizedIdentifier)`, and `hashContactBatch()` using fail-closed `HMAC-SHA256` with server-only `CONTACT_MATCH_PEPPER`.
+   - Author `supabase/migrations/20261129100000_social_discovery_rpcs.sql` with `public.contact_sync_attempts` (RLS enabled) and `SECURITY DEFINER` RPCs: `public.match_user_contacts(p_hmac_hashes TEXT[])` (rate limiting max 5 sync calls/hour, 500-hash batch cap, `profiles.allow_contact_discovery = true` consent gating without storing raw contact lists), `public.disconnect_contact_discovery()`, `public.get_social_attendance_for_events(p_event_ids UUID[])`, and `public.get_friend_attending_notification_recipients(p_event_id UUID)`.
 2. **Build Social Discovery Service & Server Actions** (2 hrs) [DONE]:
    - Create `src/services/social-discovery.service.ts` and `src/app/actions/social.ts`:
      - `optInAndRegisterOwnContactIdentifiers()`
      - `syncUserContactsAction(rawContacts)`
      - `disconnectContactDiscoveryAction()`
      - `getSocialAttendanceForEvents(viewerId, eventIds)`
+     - `dispatchFriendAttendingNotifications({ actorUserId, eventId })` (and exempt `social` category/format from recipient attendee-role checks in `src/lib/notifications/engine.ts`).
 
 ---
 
@@ -429,7 +430,7 @@ feat/w3-social-discovery-release       (Week 3 Parent Branch - Completed, Days 9
 1. **Upgrade Privacy & Social Discovery Settings UI** (1.5 hrs) [DONE]:
    - Upgrade [src/app/settings/notifications/page.tsx](src/app/settings/notifications/page.tsx) with the **Privacy & Social Discovery** section: `attendance_visibility` (`public`, `connections`, `private`), `allow_social_notifications`, `allow_social_recommendations`, `allow_contact_discovery`, and `[ Disconnect Contact Discovery & Remove Synced Matches ]`.
 2. **Build Contact Discovery Modal, Friend Badges & RSVP Triggers** (2.5 hrs) [DONE]:
-   - Build `src/components/social/ContactDiscoveryModal.tsx` (explicit consent explanation, native Contact Picker API with desktop input/CSV fallback) and `src/components/social/FriendsAttendingBadge.tsx` on [src/app/events/[id]/page.tsx](src/app/events/[id]/page.tsx), [src/components/discover/DiscoverHub.tsx](src/components/discover/DiscoverHub.tsx), and [src/components/HomeDiscover.tsx](src/components/HomeDiscover.tsx) using single-batch queries (zero N+1 queries).
+   - Build `src/components/social/ContactDiscoveryModal.tsx` (explicit consent explanation, native Contact Picker API with desktop input/CSV/VCF fallback and quote stripping) and `src/components/social/FriendsAttendingBadge.tsx` on [src/app/events/[id]/page.tsx](src/app/events/[id]/page.tsx), [src/components/discover/DiscoverHub.tsx](src/components/discover/DiscoverHub.tsx), and [src/components/HomeDiscover.tsx](src/components/HomeDiscover.tsx) using user-scoped single-batch queries capped at 100 events (zero N+1 queries and short-circuiting for anonymous visitors).
    - Connect friend-attending notifications in [src/services/attendance.service.ts](src/services/attendance.service.ts) (`rsvpEvent`) respecting `attendance_visibility` and `allow_social_notifications`.
 
 ---
