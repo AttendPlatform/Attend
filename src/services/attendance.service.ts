@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { dispatchFriendAttendingNotifications } from "@/services/social-discovery.service";
 import type {
   EventParticipationType,
   EventParticipantWithProfile,
@@ -197,6 +198,9 @@ export async function rsvpEvent(params: {
   };
 
   const existing = await getUserEventAttendance(eventId, userId);
+  const wasAlreadyActive = Boolean(existing && existing.status !== "cancelled");
+
+  let participant: EventParticipantRow;
 
   if (existing) {
     const { data, error } = await supabase
@@ -209,38 +213,50 @@ export async function rsvpEvent(params: {
     if (error) {
       throw error;
     }
-    return data;
-  }
+    participant = data;
+  } else {
+    const { data, error } = await supabase
+      .from("event_participants")
+      .insert({
+        event_id: eventId,
+        user_id: userId,
+        ...payload,
+      })
+      .select("*")
+      .single();
 
-  const { data, error } = await supabase
-    .from("event_participants")
-    .insert({
-      event_id: eventId,
-      user_id: userId,
-      ...payload,
-    })
-    .select("*")
-    .single();
+    if (error) {
+      if (error.code === "23505") {
+        const { data: updated, error: updateError } = await supabase
+          .from("event_participants")
+          .update(payload)
+          .eq("event_id", eventId)
+          .eq("user_id", userId)
+          .select("*")
+          .single();
 
-  if (error) {
-    if (error.code === "23505") {
-      const { data: updated, error: updateError } = await supabase
-        .from("event_participants")
-        .update(payload)
-        .eq("event_id", eventId)
-        .eq("user_id", userId)
-        .select("*")
-        .single();
-
-      if (updateError) {
-        throw updateError;
+        if (updateError) {
+          throw updateError;
+        }
+        participant = updated;
+      } else {
+        throw error;
       }
-      return updated;
+    } else {
+      participant = data;
     }
-    throw error;
   }
 
-  return data;
+  if (!wasAlreadyActive) {
+    await dispatchFriendAttendingNotifications({
+      actorUserId: userId,
+      eventId,
+    }).catch((err) => {
+      console.error("[attendance] Friend-attending notification failed:", err);
+    });
+  }
+
+  return participant;
 }
 
 export async function cancelEventAttendance(

@@ -1,12 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Users } from "lucide-react";
+import {
+  disconnectContactDiscoveryAction,
+  updateSocialPrivacySettingsAction,
+} from "@/app/actions/social";
+import { ContactDiscoveryModal } from "@/components/social";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import {
   subscribeToPush,
   unsubscribeFromPush,
 } from "@/lib/notifications/push";
+import type {
+  AttendanceVisibility,
+  SocialPrivacySettings,
+} from "@/types/social";
 
 interface NotificationPreferences {
   event_reminders: boolean;
@@ -71,6 +81,39 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
   timezone: "Africa/Lagos",
 };
 
+const DEFAULT_SOCIAL_PRIVACY: SocialPrivacySettings = {
+  attendance_visibility: "public",
+  allow_social_notifications: true,
+  allow_social_recommendations: true,
+  allow_contact_discovery: false,
+  contact_discovery_consented_at: null,
+};
+
+const ATTENDANCE_VISIBILITY_OPTIONS: Array<{
+  value: AttendanceVisibility;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "public",
+    label: "Public",
+    description:
+      "Appear in public event attendee stacks and let matched connections see when you are attending.",
+  },
+  {
+    value: "connections",
+    label: "Connections",
+    description:
+      "Stay hidden from public attendee stacks while letting matched connections see when you are attending.",
+  },
+  {
+    value: "private",
+    label: "Private",
+    description:
+      "Never appear in public attendee stacks, friend badges, or friend-attending notifications.",
+  },
+];
+
 interface ToggleRowProps {
   title: string;
   description: string;
@@ -128,6 +171,11 @@ export default function NotificationSettingsPage() {
     ...DEFAULT_PREFERENCES,
     timezone: detectLocalTimezone(),
   }));
+  const [socialPrivacy, setSocialPrivacy] = useState<SocialPrivacySettings>(
+    DEFAULT_SOCIAL_PRIVACY
+  );
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -172,37 +220,49 @@ export default function NotificationSettingsPage() {
           return;
         }
 
-        const { data, error } = await supabase
-          .from("notification_preferences")
-          .select(
-            `
-              event_reminders,
-              new_events,
-              trending_events,
-              campaign_activity,
-              campaign_milestones,
-              recommendations,
-              campaign_insights,
-              abandoned_reminders_enabled,
-              social_notifications_enabled,
-              push_enabled,
-              email_enabled,
-              smart_notifications,
-              max_daily_notifications,
-              quiet_hours_enabled,
-              quiet_hours_start,
-              quiet_hours_end,
-              timezone
-            `
-          )
-          .eq("user_id", user.id)
-          .maybeSingle();
+        setUserEmail(user.email ?? null);
+
+        const [prefResult, profileResult] = await Promise.all([
+          supabase
+            .from("notification_preferences")
+            .select(
+              `
+                event_reminders,
+                new_events,
+                trending_events,
+                campaign_activity,
+                campaign_milestones,
+                recommendations,
+                campaign_insights,
+                abandoned_reminders_enabled,
+                social_notifications_enabled,
+                push_enabled,
+                email_enabled,
+                smart_notifications,
+                max_daily_notifications,
+                quiet_hours_enabled,
+                quiet_hours_start,
+                quiet_hours_end,
+                timezone
+              `
+            )
+            .eq("user_id", user.id)
+            .maybeSingle(),
+          supabase
+            .from("profiles")
+            .select(
+              "attendance_visibility, allow_social_notifications, allow_social_recommendations, allow_contact_discovery, contact_discovery_consented_at"
+            )
+            .eq("id", user.id)
+            .maybeSingle(),
+        ]);
 
         if (!active) return;
-        if (error) {
-          throw error;
+        if (prefResult.error) {
+          throw prefResult.error;
         }
 
+        const data = prefResult.data;
         if (data) {
           setPreferences({
             event_reminders: data.event_reminders,
@@ -224,6 +284,24 @@ export default function NotificationSettingsPage() {
             quiet_hours_start: data.quiet_hours_start,
             quiet_hours_end: data.quiet_hours_end,
             timezone: data.timezone || detectedTimezone,
+          });
+        }
+
+        if (profileResult.data) {
+          const visibility = profileResult.data.attendance_visibility;
+          setSocialPrivacy({
+            attendance_visibility:
+              visibility === "connections" || visibility === "private"
+                ? visibility
+                : "public",
+            allow_social_notifications:
+              profileResult.data.allow_social_notifications ?? true,
+            allow_social_recommendations:
+              profileResult.data.allow_social_recommendations ?? true,
+            allow_contact_discovery:
+              profileResult.data.allow_contact_discovery ?? false,
+            contact_discovery_consented_at:
+              profileResult.data.contact_discovery_consented_at ?? null,
           });
         }
       } catch (error) {
@@ -372,6 +450,78 @@ export default function NotificationSettingsPage() {
         error instanceof Error
           ? error.message
           : "Unable to update push notifications."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const applySocialPrivacyUpdate = async <K extends keyof SocialPrivacySettings>(
+    key: K,
+    value: SocialPrivacySettings[K],
+    successMessage?: string
+  ) => {
+    if (saving) return;
+
+    const previous = socialPrivacy;
+    const optimistic: SocialPrivacySettings = {
+      ...socialPrivacy,
+      [key]: value,
+    };
+
+    setSocialPrivacy(optimistic);
+    setSaving(true);
+
+    try {
+      const res = await updateSocialPrivacySettingsAction({
+        [key]: value,
+      });
+
+      if (!res.ok || !res.settings) {
+        throw new Error(res.error ?? "Unable to save privacy setting.");
+      }
+
+      setSocialPrivacy(res.settings);
+      if (successMessage) {
+        toast.success(successMessage);
+      }
+    } catch (error) {
+      setSocialPrivacy(previous);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to save privacy setting."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDisconnectContactDiscovery = async () => {
+    if (saving) return;
+
+    const previous = socialPrivacy;
+    setSaving(true);
+
+    try {
+      const res = await disconnectContactDiscoveryAction();
+      if (!res.ok) {
+        throw new Error(res.error ?? "Unable to disconnect contact discovery.");
+      }
+
+      setSocialPrivacy({
+        ...previous,
+        allow_contact_discovery: false,
+        contact_discovery_consented_at: null,
+      });
+      toast.success(
+        "Contact discovery disconnected and synced matches removed."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to disconnect contact discovery."
       );
     } finally {
       setSaving(false);
@@ -725,12 +875,159 @@ export default function NotificationSettingsPage() {
             </div>
           </section>
 
+          {/* Privacy & Social Discovery */}
+          <section className="rounded-2xl border border-neutral-200 bg-white">
+            <div className="border-b border-neutral-200 px-6 py-5">
+              <h2 className="text-base font-semibold text-neutral-950">
+                Privacy &amp; Social Discovery
+              </h2>
+
+              <p className="mt-1 text-sm text-neutral-500">
+                Control who can see your event attendance and manage optional
+                contact discovery.
+              </p>
+            </div>
+
+            <div className="divide-y divide-neutral-100 px-6">
+              <div className="py-5">
+                <label
+                  htmlFor="attendance-visibility"
+                  className="block text-sm font-semibold text-neutral-900"
+                >
+                  Attendance visibility
+                </label>
+                <p className="mt-1 text-sm leading-6 text-neutral-500">
+                  Choose whether your attendance is visible publicly, only to
+                  matched connections, or kept completely private.
+                </p>
+
+                <div
+                  id="attendance-visibility"
+                  role="radiogroup"
+                  aria-label="Attendance visibility"
+                  className="mt-4 grid gap-3 sm:grid-cols-3"
+                >
+                  {ATTENDANCE_VISIBILITY_OPTIONS.map((option) => {
+                    const selected =
+                      socialPrivacy.attendance_visibility === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        disabled={saving}
+                        onClick={() =>
+                          applySocialPrivacyUpdate(
+                            "attendance_visibility",
+                            option.value,
+                            `Attendance visibility set to ${option.label}.`
+                          )
+                        }
+                        className={[
+                          "rounded-2xl border p-3.5 text-left transition",
+                          selected
+                            ? "border-violet-600 bg-violet-50/70 ring-1 ring-violet-600"
+                            : "border-neutral-200 bg-white hover:border-neutral-300",
+                          saving ? "cursor-not-allowed opacity-60" : "",
+                        ].join(" ")}
+                      >
+                        <p className="text-sm font-semibold text-neutral-950">
+                          {option.label}
+                        </p>
+                        <p className="mt-1 text-xs leading-5 text-neutral-500">
+                          {option.description}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <ToggleRow
+                title="Friend-attending notifications"
+                description="Allow Attend to notify you when matched connections RSVP to events you have not joined yet."
+                checked={socialPrivacy.allow_social_notifications}
+                disabled={saving}
+                onChange={(value) =>
+                  applySocialPrivacyUpdate(
+                    "allow_social_notifications",
+                    value,
+                    "Social notification preference updated."
+                  )
+                }
+              />
+
+              <ToggleRow
+                title="Friend-attending badges & social suggestions"
+                description="Show badges on event cards and detail pages when matched connections are attending."
+                checked={socialPrivacy.allow_social_recommendations}
+                disabled={saving}
+                onChange={(value) =>
+                  applySocialPrivacyUpdate(
+                    "allow_social_recommendations",
+                    value,
+                    "Social badge preference updated."
+                  )
+                }
+              />
+
+              <div className="py-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-neutral-900">
+                      Contact discovery (optional opt-in)
+                    </p>
+                    <p className="mt-1 max-w-2xl text-sm leading-6 text-neutral-500">
+                      {socialPrivacy.allow_contact_discovery
+                        ? "Contact discovery is enabled. Raw contact lists are never stored."
+                        : "Find friends already on Attend using server-side HMAC-SHA256 hashed phone numbers and emails."}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setIsContactModalOpen(true)}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:opacity-50"
+                  >
+                    <Users className="h-4 w-4" />
+                    {socialPrivacy.allow_contact_discovery
+                      ? "Sync or manage contacts"
+                      : "Find friends from contacts"}
+                  </button>
+                </div>
+
+                {socialPrivacy.allow_contact_discovery && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleDisconnectContactDiscovery}
+                      className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                    >
+                      Disconnect Contact Discovery &amp; Remove Synced Matches
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
           <p className="text-xs text-neutral-400">
             Notification settings are saved automatically when you make a
             change.
           </p>
         </div>
       </div>
+
+      <ContactDiscoveryModal
+        open={isContactModalOpen}
+        onClose={() => setIsContactModalOpen(false)}
+        initialSettings={socialPrivacy}
+        userEmail={userEmail}
+        onSettingsChange={(nextSettings) => setSocialPrivacy(nextSettings)}
+      />
     </main>
   );
 }

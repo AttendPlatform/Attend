@@ -189,9 +189,11 @@ function inferRecipientContext(
   if (
     category === "recommendations" ||
     category === "featured_promotion" ||
+    category === "social" ||
     category === "system" ||
     params.presentationFormat === "image_popup" ||
     params.presentationFormat === "featured_event" ||
+    params.presentationFormat === "social" ||
     params.presentationFormat === "system_announcement"
   ) {
     return null;
