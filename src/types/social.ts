@@ -35,3 +35,30 @@ export interface FriendAttendingSummary {
   avatar_url: string | null;
   source: ConnectionSource;
 }
+
+export interface ContactInputItem {
+  phone?: string | null;
+  email?: string | null;
+}
+
+export interface ContactSyncResult {
+  matchedCount: number;
+  submittedCount: number;
+  skippedCount: number;
+  connections: FriendAttendingSummary[];
+}
+
+export interface SocialPrivacyUpdateInput {
+  attendance_visibility?: AttendanceVisibility;
+  allow_social_notifications?: boolean;
+  allow_social_recommendations?: boolean;
+  allow_contact_discovery?: boolean;
+}
+
+export type SocialAttendanceMap = Record<string, FriendAttendingSummary[]>;
+
+export interface FriendAttendingNotificationResult {
+  dispatchedCount: number;
+  eligibleRecipients: number;
+}
+
