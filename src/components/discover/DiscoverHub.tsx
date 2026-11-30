@@ -1,9 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Image as ImageIcon, Search } from "lucide-react";
-import { getSocialAttendanceForEventsAction } from "@/app/actions/social";
-import { useAuthStore } from "@/stores/useAuthStore";
+import { getSocialAttendanceForEventsAction } from "@/app/actions/social";import { useAuthStore } from "@/stores/useAuthStore";
 import { createClient } from "@/lib/supabase/client";
 import { getDiscoverData, type DiscoverResults } from "@/services/discover.service";
 import { parseDiscoverFiltersFromSearchParams, serializeDiscoverFiltersToSearchParams, type DiscoverFilters } from "@/types/discover";
@@ -248,3 +247,4 @@ export default function DiscoverHub({
     </main>
   );
 }
+

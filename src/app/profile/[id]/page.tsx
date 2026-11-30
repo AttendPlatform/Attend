@@ -21,6 +21,21 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const profileName = profile.full_name || profile.name || "Attend Creator";
   const avatarUrl = profile.avatar_url || null;
   const coverUrl = profile.cover_url || null;
+  const websiteUrl = (() => {
+    if (!profile.website) return null;
+
+    try {
+      const value = profile.website.trim();
+      if (!value) return null;
+      const href = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+      const parsed = new URL(href);
+      return parsed.protocol === "http:" || parsed.protocol === "https:"
+        ? parsed
+        : null;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <main className="min-h-screen bg-neutral-50 pb-12">
@@ -75,15 +90,15 @@ export default async function PublicProfilePage({ params }: PageProps) {
               </span>
             )}
 
-            {profile.website && (
+            {websiteUrl && (
               <a
-                href={profile.website}
+                href={websiteUrl.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex items-center gap-1.5 text-violet-600 hover:underline"
               >
                 <Globe className="h-3.5 w-3.5" />
-                {new URL(profile.website).hostname}
+                {websiteUrl.hostname}
               </a>
             )}
           </div>

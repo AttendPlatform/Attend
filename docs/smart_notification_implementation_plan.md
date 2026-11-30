@@ -5,7 +5,7 @@
 > **Contribution Guide**: [CONTRIBUTING.md](CONTRIBUTING.md)  
 > **Cadence**: 4 hours/day · 4 days/week (16 hours/week · Solo Engineering Execution)  
 > **Ownership**: Single-engineer full-stack execution across weekly parent branches (`feat/w1-*`, `feat/w2-*`, `feat/w3-*`), Supabase schema migrations, SQL RPCs, RLS policies, domain services, UI/UX components, and automated verification suites (`scripts/smart-notifications/week*/verify-sn-*.ts`).  
-> **Timeline**: Week 1 (Days 1-4, Completed) · Week 2 (Days 5-8, Completed) · Week 3 (Days 9-12, 16 hours)
+> **Timeline**: Week 1 (Days 1-4, Completed) · Week 2 (Days 5-8, Completed) · Week 3 (Days 9-12, Completed)
 
 ---
 
@@ -119,7 +119,7 @@ main (Production Ready - Protected)
   │
 feat/w1-smart-notifications-foundation (Week 1 Parent Branch - Completed)
 feat/w2-promotions-banners-admin       (Week 2 Parent Branch - Completed, Days 5-8)
-feat/w3-social-discovery-release       (Week 3 Parent Branch - 16 hours, Days 9-12)
+feat/w3-social-discovery-release       (Week 3 Parent Branch - Completed, Days 9-12)
 ```
 
 ### Solo 4-Hour Daily Execution Model
@@ -403,56 +403,57 @@ feat/w3-social-discovery-release       (Week 3 Parent Branch - 16 hours, Days 9-
 
 ## 6. Week 3 Roadmap: Privacy-Conscious Social Discovery & Final Release
 
-> **Weekly Parent Branch**: `feat/w3-social-discovery-release` (Cut from updated `main`)  
-> **Weekly Capacity**: 16 hours (4 days × 4 hours/day)  
+> **Weekly Parent Branch**: `feat/w3-social-discovery-release` (Cut from updated `main`) [DONE]  
+> **Status**: Completed (Days 9-12)  
 > **Week 3 Goal**: Launch explicit opt-in Contact Discovery with server-side HMAC-SHA256 matching, granular attendance privacy controls (`Public`, `Connections`, `Private`), friend-attending badges and notifications, and complete full acceptance QA and release sign-off.
 
 ---
 
-### Day 9 (4 Hours) - HMAC Contact Matching, RPC & Social Discovery Service
+### Day 9 (4 Hours) - HMAC Contact Matching, RPC & Social Discovery Service [DONE]
 
-1. **Create Week 3 Parent Branch & Protected Contact Matching** (2 hrs):
+1. **Create Week 3 Parent Branch & Protected Contact Matching** (2 hrs) [DONE]:
    - Cut `feat/w3-social-discovery-release` from `main`.
-   - Create `src/lib/security/contact-hmac.ts`: `normalizePhoneToE164(phone, defaultCountryCode = '+234')`, `normalizeEmail(email)`, and `computeContactHmac(normalizedIdentifier)` using `HMAC-SHA256` with server-only `CONTACT_MATCH_PEPPER`.
-   - Create `public.match_user_contacts(p_hmac_hashes TEXT[])` (`SECURITY DEFINER` RPC) enforcing rate limiting (max 5 sync calls/hour), batch cap (500 hashes), and `profiles.allow_contact_discovery = true` consent gating without storing raw contact lists.
-2. **Build Social Discovery Service & Server Actions** (2 hrs):
+   - Create `src/lib/security/contact-hmac.ts`: `normalizePhoneToE164(phone, defaultCountryCode = '+234')`, `normalizeEmail(email)`, `computeContactHmac(normalizedIdentifier)`, and `hashContactBatch()` using fail-closed `HMAC-SHA256` with server-only `CONTACT_MATCH_PEPPER`.
+   - Author `supabase/migrations/20261129100000_social_discovery_rpcs.sql` with `public.contact_sync_attempts` (RLS enabled) and `SECURITY DEFINER` RPCs: `public.match_user_contacts(p_hmac_hashes TEXT[])` (rate limiting max 5 sync calls/hour, 500-hash batch cap, `profiles.allow_contact_discovery = true` consent gating without storing raw contact lists), `public.disconnect_contact_discovery()`, `public.get_social_attendance_for_events(p_event_ids UUID[])`, and `public.get_friend_attending_notification_recipients(p_event_id UUID)`.
+2. **Build Social Discovery Service & Server Actions** (2 hrs) [DONE]:
    - Create `src/services/social-discovery.service.ts` and `src/app/actions/social.ts`:
      - `optInAndRegisterOwnContactIdentifiers()`
      - `syncUserContactsAction(rawContacts)`
      - `disconnectContactDiscoveryAction()`
      - `getSocialAttendanceForEvents(viewerId, eventIds)`
+     - `dispatchFriendAttendingNotifications({ actorUserId, eventId })` (and exempt `social` category/format from recipient attendee-role checks in `src/lib/notifications/engine.ts`).
 
 ---
 
-### Day 10 (4 Hours) - Privacy Controls UI, Contact Discovery & Friend Badges
+### Day 10 (4 Hours) - Privacy Controls UI, Contact Discovery & Friend Badges [DONE]
 
-1. **Upgrade Privacy & Social Discovery Settings UI** (1.5 hrs):
+1. **Upgrade Privacy & Social Discovery Settings UI** (1.5 hrs) [DONE]:
    - Upgrade [src/app/settings/notifications/page.tsx](src/app/settings/notifications/page.tsx) with the **Privacy & Social Discovery** section: `attendance_visibility` (`public`, `connections`, `private`), `allow_social_notifications`, `allow_social_recommendations`, `allow_contact_discovery`, and `[ Disconnect Contact Discovery & Remove Synced Matches ]`.
-2. **Build Contact Discovery Modal, Friend Badges & RSVP Triggers** (2.5 hrs):
-   - Build `src/components/social/ContactDiscoveryModal.tsx` (explicit consent explanation, native Contact Picker API with desktop input/CSV fallback) and `src/components/social/FriendsAttendingBadge.tsx` on [src/app/events/[id]/page.tsx](src/app/events/[id]/page.tsx), [src/components/discover/DiscoverHub.tsx](src/components/discover/DiscoverHub.tsx), and [src/components/HomeDiscover.tsx](src/components/HomeDiscover.tsx).
+2. **Build Contact Discovery Modal, Friend Badges & RSVP Triggers** (2.5 hrs) [DONE]:
+   - Build `src/components/social/ContactDiscoveryModal.tsx` (explicit consent explanation, native Contact Picker API with desktop input/CSV/VCF fallback and quote stripping) and `src/components/social/FriendsAttendingBadge.tsx` on [src/app/events/[id]/page.tsx](src/app/events/[id]/page.tsx), [src/components/discover/DiscoverHub.tsx](src/components/discover/DiscoverHub.tsx), and [src/components/HomeDiscover.tsx](src/components/HomeDiscover.tsx) using user-scoped single-batch queries capped at 100 events (zero N+1 queries and short-circuiting for anonymous visitors).
    - Connect friend-attending notifications in [src/services/attendance.service.ts](src/services/attendance.service.ts) (`rsvpEvent`) respecting `attendance_visibility` and `allow_social_notifications`.
 
 ---
 
-### Day 11 (4 Hours) - End-to-End Integration, Privacy & Accessibility QA
+### Day 11 (4 Hours) - End-to-End Integration, Privacy & Accessibility QA [DONE]
 
-1. **Day 9-10 Verification & Privacy Boundary QA** (2 hrs):
+1. **Day 9-10 Verification & Privacy Boundary QA** (2 hrs) [DONE]:
    - Author `scripts/smart-notifications/week3/verify-sn-w3-d9.ts` testing E.164 normalization, HMAC pepper hashing, opt-in consent gating, `Public`/`Connections`/`Private` visibility isolation, and friend-attending notifications.
    - Verify `attendance_visibility = 'private'` never leaks into `public_event_attendees`, `FriendsAttendingBadge`, or social notifications.
-2. **Frontend Accessibility, Responsive & Idempotency QA** (2 hrs):
+2. **Frontend Accessibility, Responsive & Idempotency QA** (2 hrs) [DONE]:
    - Verify `NotificationToast` desktop/mobile positioning, image fallbacks, keyboard `Escape` dismissal, `PromotionalBannerSlot`, `FeaturedEventsSection`, `FriendsAttendingBadge`, and `/admin/promotions` non-admin protection.
    - Verify idempotency across scheduled notifications, reminders, abandoned recovery, and featured/broadcast dispatches.
 
 ---
 
-### Day 12 (4 Hours) - Milestone 2 Verification, Regression Audit & Final Release
+### Day 12 (4 Hours) - Milestone 2 Verification, Regression Audit & Final Release [DONE]
 
-1. **Author Milestone 2 Verification Suite** (2 hrs):
-   - Create `scripts/smart-notifications/week3/verify-sn-milestone2.ts` covering all 10 mandatory verification areas and register `verify:sn-m1` and `verify:sn-m2` in [package.json](package.json).
-2. **Security, Regression Audit & Final Merge to `main`** (2 hrs):
+1. **Author Milestone 2 Verification Suite** (2 hrs) [DONE]:
+   - Create `scripts/smart-notifications/week3/verify-sn-milestone2.ts` covering all mandatory verification areas and register `verify:sn-m1`, `verify:sn-w3-d9`, and `verify:sn-m2` in [package.json](package.json).
+2. **Security, Regression Audit & Final Verification** (2 hrs) [DONE]:
    - Verify both `track_campaign_event` overloads and `campaign_analytics` remain 100% untouched.
    - Verify `Mark all read` is intact, all new tables enforce RLS, and zero em dashes (`U+2014`) exist in the repository.
-   - Run `npm test && npx tsc --noEmit && npm run build` and merge `feat/w3-social-discovery-release` into `main`.
+   - Run `npm test && npx tsc --noEmit && npm run build` on `feat/w3-social-discovery-release`.
 
 ---
 
