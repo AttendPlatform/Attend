@@ -26,10 +26,6 @@ function safeTwitter(value: string | null) {
   return handle ? { href: "https://x.com/" + handle, label: "@" + handle } : null;
 }
 
-function compactNumber(value: number) {
-  return new Intl.NumberFormat("en", { notation: value >= 1000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(value);
-}
-
 export default async function PublicProfilePage({ params, searchParams }: PageProps) {
   const [{ id }, query, { user }] = await Promise.all([params, searchParams ?? Promise.resolve({ preview: undefined, tab: undefined }), getCurrentUserProfile()]);
   const profile = await getProfileById(id);
@@ -53,7 +49,6 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const joinedCampaigns = activity.joinedCampaigns;
   const attendanceRecords = activity.attendanceRecords;
   const upcomingCount = hostedEvents.filter((event) => !event.start_at || new Date(event.start_at).getTime() >= Date.now()).length;
-  const flyersGenerated = [...createdCampaigns, ...joinedCampaigns].reduce((sum, campaign) => sum + (campaign.generations ?? 0), 0);
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   return <main className="min-h-screen bg-[#fafafa] pb-12">
@@ -98,7 +93,6 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
             <Stat value={hostedEvents.length} label="Events hosted" />
             <Stat value={upcomingCount} label="Upcoming" />
             <Stat value={createdCampaigns.length} label="Campaigns" />
-            <Stat value={compactNumber(flyersGenerated)} label="Flyers generated" />
           </>}
         </div>
       </div>
