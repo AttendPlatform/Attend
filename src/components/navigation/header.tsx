@@ -52,6 +52,46 @@ export function Header() {
   }
 
   const displayUser = user ?? (isLoggingOut ? cachedUserRef.current : null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
+  const [avatarImageFailed, setAvatarImageFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfileAvatar() {
+      if (!displayUser?.id) {
+        setProfileAvatarUrl(null);
+        return;
+      }
+
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", displayUser.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        console.error("Failed to load profile avatar:", error);
+        setProfileAvatarUrl(null);
+        return;
+      }
+
+      setProfileAvatarUrl(data?.avatar_url ?? null);
+    }
+
+    void loadProfileAvatar();
+
+    return () => {
+      active = false;
+    };
+  }, [displayUser?.id]);
+
+  useEffect(() => {
+    setAvatarImageFailed(false);
+  }, [profileAvatarUrl, displayUser?.id]);
 
   useEffect(() => {
     if (logoutDestinationRef.current !== pathname) return;
@@ -133,6 +173,7 @@ export function Header() {
    * =========================================================
    */
   const avatarSrc =
+    profileAvatarUrl ||
     displayUser?.user_metadata?.avatarUrl ||
     displayUser?.user_metadata?.avatar_url ||
     displayUser?.user_metadata?.avatar;
@@ -249,6 +290,8 @@ export function Header() {
                       width={32}
                       height={32}
                       className="h-7 w-7 rounded-full object-cover ring-2 ring-violet-600/10"
+                      unoptimized
+                      onError={() => setAvatarImageFailed(true)}
                     />
                   ) : (
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700">
