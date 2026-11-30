@@ -109,9 +109,26 @@ export async function getPublicProfileActivity(
     return Boolean(parent && parent.creator_id !== userId);
   });
 
+  let viewerCanSeeConnections = false;
+  if (!includePrivateAttendance) {
+    const { data: { user: viewer } } = await supabase.auth.getUser();
+    if (viewer && viewer.id !== userId) {
+      const { data: connection } = await supabase
+        .from("user_connections")
+        .select("id")
+        .eq("user_id", viewer.id)
+        .eq("connected_user_id", userId)
+        .maybeSingle();
+      viewerCanSeeConnections = Boolean(connection);
+    }
+  }
+
   const joinedCampaigns = includePrivateAttendance
     ? allJoinedCampaigns
-    : allJoinedCampaigns.filter((campaign) => (campaign.profile_visibility ?? defaultVisibility) === "public");
+    : allJoinedCampaigns.filter((campaign) => {
+        const visibility = campaign.profile_visibility ?? defaultVisibility;
+        return visibility === "public" || (visibility === "connections" && viewerCanSeeConnections);
+      });
 
   return {
     createdEvents: eventsResult.data ?? [],
