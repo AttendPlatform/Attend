@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Image as ImageIcon, Search } from "lucide-react";
+import { getSocialAttendanceForEventsAction } from "@/app/actions/social";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { createClient } from "@/lib/supabase/client";
 import { getDiscoverData, type DiscoverResults } from "@/services/discover.service";
 import { parseDiscoverFiltersFromSearchParams, serializeDiscoverFiltersToSearchParams, type DiscoverFilters } from "@/types/discover";
+import type { SocialAttendanceMap } from "@/types/social";
 import { DiscoverFilterBar } from "@/components/discover/DiscoverFilterBar";
 import { DiscoverCardSkeletons } from "@/components/discover/DiscoverCardSkeletons";
 import { EventCard } from "@/components/home/EventCard";
@@ -31,6 +34,66 @@ export default function DiscoverHub({
   const [results, setResults] = useState<DiscoverResults>(EMPTY_RESULTS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const [socialAttendance, setSocialAttendance] = useState<{
+    ownerId: string | null;
+    map: SocialAttendanceMap;
+  }>({ ownerId: null, map: {} });
+  const fetchedSocialRef = useRef<{ userId: string | null; ids: Set<string> }>({
+    userId: null,
+    ids: new Set(),
+  });
+
+  const resultEventIdsKey = useMemo(
+    () => results.events.map((event) => event.id).join(","),
+    [results.events]
+  );
+
+  useEffect(() => {
+    if (!userId) {
+      fetchedSocialRef.current = { userId: null, ids: new Set() };
+      return;
+    }
+
+    if (fetchedSocialRef.current.userId !== userId) {
+      fetchedSocialRef.current = { userId, ids: new Set() };
+    }
+
+    const unfetchedIds = results.events
+      .map((event) => event.id)
+      .filter((id) => !fetchedSocialRef.current.ids.has(id))
+      .slice(0, 100);
+
+    if (unfetchedIds.length === 0) {
+      return;
+    }
+
+    for (const id of unfetchedIds) {
+      fetchedSocialRef.current.ids.add(id);
+    }
+
+    let active = true;
+    getSocialAttendanceForEventsAction(unfetchedIds).then((res) => {
+      if (active && res.ok) {
+        setSocialAttendance((prev) => ({
+          ownerId: userId,
+          map:
+            prev.ownerId === userId
+              ? { ...prev.map, ...res.attendance }
+              : res.attendance,
+        }));
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, resultEventIdsKey, results.events]);
+
+  const visibleSocialAttendance =
+    userId && socialAttendance.ownerId === userId
+      ? socialAttendance.map
+      : undefined;
 
   useEffect(() => {
     setFilters(parseDiscoverFiltersFromSearchParams(new URLSearchParams(window.location.search)));
@@ -123,7 +186,11 @@ export default function DiscoverHub({
           ) : results.events.length ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {results.events.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  friendsAttending={visibleSocialAttendance?.[event.id]}
+                />
               ))}
             </div>
           ) : (
