@@ -281,7 +281,7 @@ export function Header() {
                   aria-expanded={isMoreOpen}
                   aria-haspopup="menu"
                   aria-label="Account and more menu"
-                  className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white p-1 pr-2.5 text-sm font-medium text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50"
+                  className="flex items-center gap-2 rounded-full border border-violet-600 bg-white p-1 pr-2.5 text-sm font-medium text-neutral-700 transition hover:border-violet-700 hover:bg-violet-50"
                 >
                   {avatarSrc ? (
                     <Image
