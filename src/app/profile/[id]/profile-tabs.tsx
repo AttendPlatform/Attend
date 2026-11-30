@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Megaphone } from "lucide-react";
+import { Eye, EyeOff, Megaphone, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
@@ -66,12 +66,14 @@ function CampaignCard({ campaign }: { campaign: CampaignItem }) {
 
 function VisibilitySelect({ value, defaultVisibility, label, onChange }: { value: string | null; defaultVisibility: string; label: string; onChange: (value: string) => void }) {
   const effective = value ?? defaultVisibility;
+  const effectiveLabel = effective === "connections" ? "Connections" : effective === "private" ? "Only me" : "Public";
   return <label className="inline-flex shrink-0 items-center gap-2 rounded-[10px] border border-[#d4d4d4] bg-white px-3 py-2 text-sm font-semibold text-[#262626]">
-    {effective === "public" ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+    {effective === "public" ? <Eye className="h-4 w-4" /> : effective === "connections" ? <Users className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
     <span className="sr-only">{label}</span>
     <select aria-label={label} value={value ?? "default"} onChange={(event) => onChange(event.target.value)} className="max-w-[118px] bg-transparent text-sm outline-none">
-      <option value="default">Default ({defaultVisibility === "public" ? "Public" : "Only me"})</option>
+      <option value="default">Default ({defaultVisibility === "connections" ? "Connections" : defaultVisibility === "private" ? "Only me" : "Public"})</option>
       <option value="public">Public</option>
+      <option value="connections">Connections</option>
       <option value="private">Only me</option>
     </select>
   </label>;
@@ -98,18 +100,29 @@ export function ProfileTabs(props: Props) {
 
   const updateEventVisibility = async (eventId: string, next: string) => {
     setSavingId(eventId);
-    const { error } = await supabase.from("event_participants").update({ profile_visibility: next === "default" ? null : next }).eq("user_id", (await supabase.auth.getUser()).data.user?.id ?? "").eq("event_id", eventId);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setSavingId(null); toast.error("Sign in to update event visibility"); return; }
+    const { data, error } = await supabase.from("event_participants")
+      .update({ profile_visibility: next === "default" ? null : next })
+      .eq("user_id", user.id)
+      .eq("event_id", eventId)
+      .select("id")
+      .maybeSingle();
     setSavingId(null);
-    if (error) { toast.error("Could not update event visibility"); return; }
+    if (error || !data) { toast.error(error?.message ?? "No attendance record was updated"); return; }
     toast.success("Event visibility saved");
     window.location.reload();
   };
 
   const updateCampaignVisibility = async (campaignId: string, next: string) => {
     setSavingId(campaignId);
-    const { error } = await supabase.from("campaigns").update({ profile_visibility: next === "default" ? null : next }).eq("id", campaignId);
+    const { data, error } = await supabase.from("campaigns")
+      .update({ profile_visibility: next === "default" ? null : next })
+      .eq("id", campaignId)
+      .select("id")
+      .maybeSingle();
     setSavingId(null);
-    if (error) { toast.error("Could not update campaign visibility"); return; }
+    if (error || !data) { toast.error(error?.message ?? "No campaign was updated"); return; }
     toast.success("Campaign visibility saved");
     window.location.reload();
   };
