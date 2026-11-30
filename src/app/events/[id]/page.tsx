@@ -19,9 +19,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getCategory } from "@/lib/utils/home-helpers";
 import { isEventSaved } from "@/services/saved.service";
 import { getUserEventAttendance } from "@/services/attendance.service";
+import { getSocialAttendanceForEvents } from "@/services/social-discovery.service";
 import type { Event } from "@/types/home";
+import type { SocialAttendanceMap } from "@/types/social";
 
 import AvatarStack from "@/components/ui/AvatarStack";
+import { FriendsAttendingBadge } from "@/components/social";
 import SaveButton from "@/components/ui/SaveButton";
 import ShareButton from "@/components/ui/ShareButton";
 import { MapPreview } from "@/components/location/MapPreview";
@@ -335,10 +338,14 @@ export default async function PublicEventPage({
   const user = authResult.data?.user ?? null;
   const isCreator = Boolean(user && user.id === event.creator_id);
 
-  const [isSaved, userAttendance] = await Promise.all([
+  const [isSaved, userAttendance, socialAttendanceMap] = await Promise.all([
     user ? isEventSaved(event.id, user.id) : Promise.resolve(false),
     user ? getUserEventAttendance(event.id, user.id) : Promise.resolve(null),
+    user
+      ? getSocialAttendanceForEvents(user.id, [event.id])
+      : Promise.resolve<SocialAttendanceMap>({}),
   ]);
+  const friendsAttending = socialAttendanceMap[event.id] ?? [];
 
   const attendanceStatus =
     userAttendance && userAttendance.status !== "cancelled"
@@ -771,12 +778,15 @@ export default async function PublicEventPage({
 
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">Community</p>
-                  <div className="mt-2">
+                  <div className="mt-2 space-y-2">
                     <AvatarStack
                       eventId={event.id}
                       fallbackCount={event.participant_count}
                       label="attending"
                     />
+                    {friendsAttending.length > 0 && (
+                      <FriendsAttendingBadge friends={friendsAttending} />
+                    )}
                   </div>
                 </div>
               </div>
