@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Clock3,
   Image as ImageIcon,
+  Eye,
+  ShieldCheck,
   MapPin,
   Plus,
   Settings,
@@ -340,6 +342,43 @@ export default async function ProfilePage() {
 
           </div>
 
+        </section>
+
+        {/* =================================================
+            PUBLIC PROFILE ACCESS
+            ================================================= */}
+
+        <section className="mt-5 overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-sm">
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-violet-600">
+                YOUR PUBLIC PRESENCE
+              </p>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight text-neutral-950">
+                Your profile, the way others see it
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-neutral-500">
+                View your public profile and control which parts of your activity are visible to others.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-2 sm:w-64">
+              <Link
+                href={`/profile/${user.id}`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700"
+              >
+                <Eye className="h-4 w-4" />
+                View public profile
+              </Link>
+              <Link
+                href="/settings/notifications"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition hover:border-violet-200 hover:bg-violet-50/50"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Privacy & visibility
+              </Link>
+            </div>
+          </div>
         </section>
 
         {/* =================================================
