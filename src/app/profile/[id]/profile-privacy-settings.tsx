@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
 export function ProfilePrivacySettings({ profileId, defaultVisibility }: { profileId: string; defaultVisibility: string }) {
   const router = useRouter();
   const supabase = createClient();
-  const [value, setValue] = useState(defaultVisibility === "private" ? "private" : "public");
+  const [value, setValue] = useState(defaultVisibility === "connections" ? "connections" : defaultVisibility === "private" ? "private" : "public");
   const [saving, setSaving] = useState(false);
 
   const update = async (next: string) => {
@@ -31,6 +31,9 @@ export function ProfilePrivacySettings({ profileId, defaultVisibility }: { profi
       <div role="radiogroup" aria-label="Default visibility" className="mt-3 flex flex-col gap-2">
         <button type="button" role="radio" aria-checked={value === "public"} disabled={saving} onClick={() => update("public")} className={"flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-semibold transition " + (value === "public" ? "border-violet-700 bg-[#f5f3ff] text-[#171717]" : "border-[#d4d4d4] bg-white text-[#171717]")}>
           <span className={"h-[18px] w-[18px] rounded-full border-[1.5px] bg-white " + (value === "public" ? "border-[5px] border-violet-700" : "border-[#a3a3a3]")} />Public
+        </button>
+        <button type="button" role="radio" aria-checked={value === "connections"} disabled={saving} onClick={() => update("connections")} className={"flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-semibold transition " + (value === "connections" ? "border-violet-700 bg-[#f5f3ff] text-[#171717]" : "border-[#d4d4d4] bg-white text-[#171717]")}>
+          <span className={"h-[18px] w-[18px] rounded-full border-[1.5px] bg-white " + (value === "connections" ? "border-[5px] border-violet-700" : "border-[#a3a3a3]")} /><Users className="h-4 w-4" />Connections
         </button>
         <button type="button" role="radio" aria-checked={value === "private"} disabled={saving} onClick={() => update("private")} className={"flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-semibold transition " + (value === "private" ? "border-violet-700 bg-[#f5f3ff] text-[#171717]" : "border-[#d4d4d4] bg-white text-[#171717]")}>
           <span className={"h-[18px] w-[18px] rounded-full border-[1.5px] bg-white " + (value === "private" ? "border-[5px] border-violet-700" : "border-[#a3a3a3]")} />Only me
