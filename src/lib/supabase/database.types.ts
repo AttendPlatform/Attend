@@ -543,6 +543,7 @@ export type Database = {
           generations: number
           id: string
           participants: number
+          profile_visibility: string | null
           shares: number
           slug: string
           status: Database["public"]["Enums"]["campaign_status"]
@@ -559,6 +560,7 @@ export type Database = {
           generations?: number
           id?: string
           participants?: number
+          profile_visibility?: string | null
           shares?: number
           slug: string
           status?: Database["public"]["Enums"]["campaign_status"]
@@ -575,6 +577,7 @@ export type Database = {
           generations?: number
           id?: string
           participants?: number
+          profile_visibility?: string | null
           shares?: number
           slug?: string
           status?: Database["public"]["Enums"]["campaign_status"]
@@ -699,6 +702,7 @@ export type Database = {
           id: string
           name: string | null
           participation_type: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility: string | null
           registration_data: Json
           status: Database["public"]["Enums"]["event_attendance_status"]
           user_id: string | null
@@ -709,6 +713,7 @@ export type Database = {
           id?: string
           name?: string | null
           participation_type?: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility?: string | null
           registration_data?: Json
           status?: Database["public"]["Enums"]["event_attendance_status"]
           user_id?: string | null
@@ -719,6 +724,7 @@ export type Database = {
           id?: string
           name?: string | null
           participation_type?: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility?: string | null
           registration_data?: Json
           status?: Database["public"]["Enums"]["event_attendance_status"]
           user_id?: string | null
@@ -1222,6 +1228,7 @@ export type Database = {
           created_at: string
           description: string | null
           event_id: string | null
+          profile_id: string | null
           id: string
           reason: string
           reporter_id: string | null
@@ -1234,6 +1241,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_id?: string | null
+          profile_id?: string | null
           id?: string
           reason: string
           reporter_id?: string | null
@@ -1246,6 +1254,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_id?: string | null
+          profile_id?: string | null
           id?: string
           reason?: string
           reporter_id?: string | null

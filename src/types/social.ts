@@ -1,4 +1,4 @@
-export type AttendanceVisibility = "public" | "connections" | "private";
+﻿export type AttendanceVisibility = "public" | "connections" | "private";
 
 export type ContactIdentifierType = "phone" | "email";
 
