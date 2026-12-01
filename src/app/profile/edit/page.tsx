@@ -95,7 +95,7 @@ export default function EditProfilePage() {
         quality: 0.82,
       });
       const fileExt = file.name.split(".").pop() || "jpg";
-      const filePath = `${userId}-${Math.random()}.${fileExt}`;
+      const filePath = `${userId}/${crypto.randomUUID()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from(bucket)

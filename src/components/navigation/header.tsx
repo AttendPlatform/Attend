@@ -25,7 +25,20 @@ import { useAuthStore } from "@/stores/useAuthStore";
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const isDiscover = pathname === "/discover";
+  const routeTitle = (() => {
+    if (pathname === "/") return "Attend";
+    if (pathname === "/discover" || pathname.startsWith("/discover/")) return "Discover";
+    if (pathname === "/create" || pathname.startsWith("/create/")) return "Create";
+    if (pathname === "/profile" || pathname.startsWith("/profile/")) return "Profile";
+    if (pathname === "/saved" || pathname.startsWith("/saved/")) return "Saved";
+    if (pathname.startsWith("/events/")) return "Event";
+    if (pathname.startsWith("/campaign/")) return "Campaign";
+    if (pathname.startsWith("/dashboard")) return "Dashboard";
+    if (pathname.startsWith("/settings")) return "Settings";
+    if (pathname.startsWith("/admin")) return "Admin";
+    const segment = pathname.split("/").filter(Boolean)[0];
+    return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "Attend";
+  })();
   const { user, clearAuth } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -39,6 +52,46 @@ export function Header() {
   }
 
   const displayUser = user ?? (isLoggingOut ? cachedUserRef.current : null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
+  const [avatarImageFailed, setAvatarImageFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfileAvatar() {
+      if (!displayUser?.id) {
+        setProfileAvatarUrl(null);
+        return;
+      }
+
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", displayUser.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        console.error("Failed to load profile avatar:", error);
+        setProfileAvatarUrl(null);
+        return;
+      }
+
+      setProfileAvatarUrl(data?.avatar_url ?? null);
+    }
+
+    void loadProfileAvatar();
+
+    return () => {
+      active = false;
+    };
+  }, [displayUser?.id]);
+
+  useEffect(() => {
+    setAvatarImageFailed(false);
+  }, [profileAvatarUrl, displayUser?.id]);
 
   useEffect(() => {
     if (logoutDestinationRef.current !== pathname) return;
@@ -120,6 +173,7 @@ export function Header() {
    * =========================================================
    */
   const avatarSrc =
+    profileAvatarUrl ||
     displayUser?.user_metadata?.avatarUrl ||
     displayUser?.user_metadata?.avatar_url ||
     displayUser?.user_metadata?.avatar;
@@ -144,7 +198,7 @@ export function Header() {
    * =========================================================
    */
   return (
-    <header className={`sticky top-0 z-50 border-b border-neutral-100 bg-white/90 backdrop-blur-xl ${isDiscover ? "hidden md:block" : ""}`}>
+    <header className="sticky top-0 z-50 border-b border-neutral-100 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6">
 
         {/* =====================================================
@@ -152,10 +206,14 @@ export function Header() {
         ===================================================== */}
         <Link
           href="/"
-          className="text-xl font-bold tracking-tight"
+          className="hidden text-xl font-bold tracking-tight md:inline-flex"
         >
           Attend<span className="text-violet-600">.</span>
         </Link>
+
+        <div className="font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden" aria-label={routeTitle}>
+          {routeTitle}<span className="text-violet-600">.</span>
+        </div>
 
 
         {/* =====================================================
@@ -223,7 +281,7 @@ export function Header() {
                   aria-expanded={isMoreOpen}
                   aria-haspopup="menu"
                   aria-label="Account and more menu"
-                  className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white p-1 pr-2.5 text-sm font-medium text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50"
+                  className="flex items-center gap-2 rounded-full border border-violet-600 bg-white p-1 pr-2.5 text-sm font-medium text-neutral-700 transition hover:border-violet-700 hover:bg-violet-50"
                 >
                   {avatarSrc ? (
                     <Image
@@ -232,6 +290,8 @@ export function Header() {
                       width={32}
                       height={32}
                       className="h-7 w-7 rounded-full object-cover ring-2 ring-violet-600/10"
+                      unoptimized
+                      onError={() => setAvatarImageFailed(true)}
                     />
                   ) : (
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700">
