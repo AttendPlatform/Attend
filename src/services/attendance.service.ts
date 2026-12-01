@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { dispatchFriendAttendingNotifications } from "@/services/social-discovery.service";
 import type {
   EventParticipationType,
   EventParticipantWithProfile,
@@ -179,28 +180,83 @@ export async function rsvpEvent(params: {
   registrationData?: Record<string, unknown>;
 }): Promise<EventParticipantRow> {
   const supabase = await createClient();
-  const { eventId, userId, name, participationType = "attendee", registrationData = {} } = params;
+  const {
+    eventId,
+    userId,
+    name,
+    participationType = "attendee",
+    registrationData = {},
+  } = params;
 
-  const { data, error } = await supabase
-    .from("event_participants")
-    .upsert(
-      {
+  const nextStatus =
+    participationType === "registrant" ? "registered" : "attending";
+  const payload = {
+    name: name || null,
+    participation_type: participationType,
+    status: nextStatus as EventParticipantRow["status"],
+    registration_data: (registrationData as unknown as Json) ?? {},
+  };
+
+  const existing = await getUserEventAttendance(eventId, userId);
+  const wasAlreadyActive = Boolean(existing && existing.status !== "cancelled");
+
+  let participant: EventParticipantRow;
+
+  if (existing) {
+    const { data, error } = await supabase
+      .from("event_participants")
+      .update(payload)
+      .eq("id", existing.id)
+      .select("*")
+      .single();
+
+    if (error) {
+      throw error;
+    }
+    participant = data;
+  } else {
+    const { data, error } = await supabase
+      .from("event_participants")
+      .insert({
         event_id: eventId,
         user_id: userId,
-        name: name || null,
-        participation_type: participationType,
-        status: participationType === "registrant" ? "registered" : "attending",
-        registration_data: (registrationData as unknown as Json) ?? {},
-      },
-      { onConflict: "event_id,user_id" }
-    )
-    .select("*")
-    .single();
+        ...payload,
+      })
+      .select("*")
+      .single();
 
-  if (error) {
-    throw error;
+    if (error) {
+      if (error.code === "23505") {
+        const { data: updated, error: updateError } = await supabase
+          .from("event_participants")
+          .update(payload)
+          .eq("event_id", eventId)
+          .eq("user_id", userId)
+          .select("*")
+          .single();
+
+        if (updateError) {
+          throw updateError;
+        }
+        participant = updated;
+      } else {
+        throw error;
+      }
+    } else {
+      participant = data;
+    }
   }
-  return data;
+
+  if (!wasAlreadyActive) {
+    await dispatchFriendAttendingNotifications({
+      actorUserId: userId,
+      eventId,
+    }).catch((err) => {
+      console.error("[attendance] Friend-attending notification failed:", err);
+    });
+  }
+
+  return participant;
 }
 
 export async function cancelEventAttendance(

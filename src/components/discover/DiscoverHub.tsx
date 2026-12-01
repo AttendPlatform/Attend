@@ -1,24 +1,98 @@
-"use client";
+﻿"use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { Bookmark, CalendarDays, CircleUser, Image as ImageIcon, Search } from "lucide-react";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Image as ImageIcon, Search } from "lucide-react";
+import { getSocialAttendanceForEventsAction } from "@/app/actions/social";import { useAuthStore } from "@/stores/useAuthStore";
 import { createClient } from "@/lib/supabase/client";
 import { getDiscoverData, type DiscoverResults } from "@/services/discover.service";
 import { parseDiscoverFiltersFromSearchParams, serializeDiscoverFiltersToSearchParams, type DiscoverFilters } from "@/types/discover";
+import type { SocialAttendanceMap } from "@/types/social";
 import { DiscoverFilterBar } from "@/components/discover/DiscoverFilterBar";
 import { DiscoverCardSkeletons } from "@/components/discover/DiscoverCardSkeletons";
 import { EventCard } from "@/components/home/EventCard";
+import { FeaturedEventsSection } from "@/components/home/FeaturedEventsSection";
+import { PromotionalBannerSlot } from "@/components/home/PromotionalBannerSlot";
 import { CampaignCard } from "@/components/campaigns/CampaignCard";
+import type {
+  FeaturedEventWithEvent,
+  PromotionalBannerRecord,
+} from "@/types/promotions";
 
 const EMPTY_RESULTS: DiscoverResults = { events: [], campaigns: [], categories: [] };
 
-export default function DiscoverHub() {
+interface DiscoverHubProps {
+  initialFeaturedEvents?: FeaturedEventWithEvent[];
+  initialBanners?: PromotionalBannerRecord[];
+}
+
+export default function DiscoverHub({
+  initialFeaturedEvents,
+  initialBanners,
+}: DiscoverHubProps = {}) {
   const [filters, setFilters] = useState<DiscoverFilters>({ dateFilter: "all", sortBy: "upcoming" });
   const [results, setResults] = useState<DiscoverResults>(EMPTY_RESULTS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const [socialAttendance, setSocialAttendance] = useState<{
+    ownerId: string | null;
+    map: SocialAttendanceMap;
+  }>({ ownerId: null, map: {} });
+  const fetchedSocialRef = useRef<{ userId: string | null; ids: Set<string> }>({
+    userId: null,
+    ids: new Set(),
+  });
+
+  const resultEventIdsKey = useMemo(
+    () => results.events.map((event) => event.id).join(","),
+    [results.events]
+  );
+
+  useEffect(() => {
+    if (!userId) {
+      fetchedSocialRef.current = { userId: null, ids: new Set() };
+      return;
+    }
+
+    if (fetchedSocialRef.current.userId !== userId) {
+      fetchedSocialRef.current = { userId, ids: new Set() };
+    }
+
+    const unfetchedIds = results.events
+      .map((event) => event.id)
+      .filter((id) => !fetchedSocialRef.current.ids.has(id))
+      .slice(0, 100);
+
+    if (unfetchedIds.length === 0) {
+      return;
+    }
+
+    for (const id of unfetchedIds) {
+      fetchedSocialRef.current.ids.add(id);
+    }
+
+    let active = true;
+    getSocialAttendanceForEventsAction(unfetchedIds).then((res) => {
+      if (active && res.ok) {
+        setSocialAttendance((prev) => ({
+          ownerId: userId,
+          map:
+            prev.ownerId === userId
+              ? { ...prev.map, ...res.attendance }
+              : res.attendance,
+        }));
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, resultEventIdsKey, results.events]);
+
+  const visibleSocialAttendance =
+    userId && socialAttendance.ownerId === userId
+      ? socialAttendance.map
+      : undefined;
 
   useEffect(() => {
     setFilters(parseDiscoverFiltersFromSearchParams(new URLSearchParams(window.location.search)));
@@ -61,30 +135,6 @@ export default function DiscoverHub() {
 
   return (
     <main className="min-h-screen bg-neutral-50/40 pb-24 md:pb-16">
-      {/* MOBILE TOP BAR (Figma Discover / Default) */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-neutral-100 bg-white/95 px-5 py-3.5 backdrop-blur-md md:hidden">
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-neutral-950">
-          Discover<span className="text-violet-600">.</span>
-        </h1>
-        <div className="flex items-center gap-3 text-neutral-700">
-          <Link
-            href="/saved"
-            className="rounded-full p-1.5 transition hover:bg-neutral-100 hover:text-neutral-950"
-            aria-label="Saved events and campaigns"
-          >
-            <Bookmark className="h-5 w-5" />
-          </Link>
-          <NotificationBell />
-          <Link
-            href="/profile"
-            className="rounded-full p-1.5 transition hover:bg-neutral-100 hover:text-neutral-950"
-            aria-label="User profile"
-          >
-            <CircleUser className="h-5 w-5" />
-          </Link>
-        </div>
-      </header>
-
       {/* DESKTOP DISCOVER TITLE BANNER */}
       <section className="hidden border-b border-neutral-100 bg-white md:block">
         <div className="mx-auto max-w-7xl px-6 py-8">
@@ -106,6 +156,16 @@ export default function DiscoverHub() {
           isPending={loading}
         />
 
+        <PromotionalBannerSlot
+          placement="discover"
+          initialBanners={initialBanners}
+        />
+
+        <FeaturedEventsSection
+          placement="discover"
+          initialItems={initialFeaturedEvents}
+        />
+
         {error && (
           <div role="alert" className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
@@ -125,7 +185,11 @@ export default function DiscoverHub() {
           ) : results.events.length ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {results.events.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  friendsAttending={visibleSocialAttendance?.[event.id]}
+                />
               ))}
             </div>
           ) : (
@@ -183,3 +247,4 @@ export default function DiscoverHub() {
     </main>
   );
 }
+

@@ -230,6 +230,27 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_sync_attempts: {
+        Row: {
+          created_at: string
+          hash_count: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          hash_count?: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hash_count?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_connections: {
         Row: {
           connected_user_id: string
@@ -522,6 +543,7 @@ export type Database = {
           generations: number
           id: string
           participants: number
+          profile_visibility: string | null
           shares: number
           slug: string
           status: Database["public"]["Enums"]["campaign_status"]
@@ -538,6 +560,7 @@ export type Database = {
           generations?: number
           id?: string
           participants?: number
+          profile_visibility?: string | null
           shares?: number
           slug: string
           status?: Database["public"]["Enums"]["campaign_status"]
@@ -554,6 +577,7 @@ export type Database = {
           generations?: number
           id?: string
           participants?: number
+          profile_visibility?: string | null
           shares?: number
           slug?: string
           status?: Database["public"]["Enums"]["campaign_status"]
@@ -678,6 +702,7 @@ export type Database = {
           id: string
           name: string | null
           participation_type: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility: string | null
           registration_data: Json
           status: Database["public"]["Enums"]["event_attendance_status"]
           user_id: string | null
@@ -688,6 +713,7 @@ export type Database = {
           id?: string
           name?: string | null
           participation_type?: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility?: string | null
           registration_data?: Json
           status?: Database["public"]["Enums"]["event_attendance_status"]
           user_id?: string | null
@@ -698,6 +724,7 @@ export type Database = {
           id?: string
           name?: string | null
           participation_type?: Database["public"]["Enums"]["event_participation_type"]
+          profile_visibility?: string | null
           registration_data?: Json
           status?: Database["public"]["Enums"]["event_attendance_status"]
           user_id?: string | null
@@ -1201,6 +1228,7 @@ export type Database = {
           created_at: string
           description: string | null
           event_id: string | null
+          profile_id: string | null
           id: string
           reason: string
           reporter_id: string | null
@@ -1213,6 +1241,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_id?: string | null
+          profile_id?: string | null
           id?: string
           reason: string
           reporter_id?: string | null
@@ -1225,6 +1254,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_id?: string | null
+          profile_id?: string | null
           id?: string
           reason?: string
           reporter_id?: string | null
@@ -1409,6 +1439,10 @@ export type Database = {
         }
         Returns: string
       }
+      disconnect_contact_discovery: {
+        Args: never
+        Returns: boolean
+      }
       expire_old_notifications: { Args: never; Returns: number }
       get_campaign_analytics: {
         Args: { campaign_uuid: string }
@@ -1437,6 +1471,18 @@ export type Database = {
           event_type: string
           share_platform: string
           source: string
+        }[]
+      }
+      get_friend_attending_notification_recipients: {
+        Args: { p_event_id: string }
+        Returns: {
+          actor_display_name: string
+          event_city: string | null
+          event_cover_image: string | null
+          event_start_at: string | null
+          event_title: string
+          event_venue_name: string | null
+          recipient_user_id: string
         }[]
       }
       get_my_notification_preferences: {
@@ -1493,6 +1539,17 @@ export type Database = {
           why_recommended: string | null
         }[]
       }
+      get_social_attendance_for_events: {
+        Args: { p_event_ids: string[] }
+        Returns: {
+          avatar_url: string | null
+          display_name: string | null
+          event_id: string
+          source: string
+          user_id: string
+          username: string | null
+        }[]
+      }
       get_unread_notification_count: { Args: never; Returns: number }
       increment_campaign_download: {
         Args: { campaign_uuid: string }
@@ -1514,6 +1571,16 @@ export type Database = {
       mark_notification_read: {
         Args: { p_notification_id: string }
         Returns: boolean
+      }
+      match_user_contacts: {
+        Args: { p_hmac_hashes: string[] }
+        Returns: {
+          avatar_url: string | null
+          connected_user_id: string
+          display_name: string | null
+          source: string
+          username: string | null
+        }[]
       }
       process_smart_notification: {
         Args: {
@@ -1565,6 +1632,22 @@ export type Database = {
           user_id: string
           why_recommended: string | null
         }[]
+      }
+      record_banner_interaction: {
+        Args: {
+          p_audience_segment?: string
+          p_banner_id: string
+          p_interaction_type: string
+          p_placement: string
+        }
+        Returns: boolean
+      }
+      record_featured_event_metric: {
+        Args: {
+          p_featured_event_id: string
+          p_metric: string
+        }
+        Returns: boolean
       }
       record_notification_event: {
         Args: {

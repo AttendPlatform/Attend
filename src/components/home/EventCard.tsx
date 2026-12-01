@@ -2,13 +2,26 @@ import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import type { Event } from "@/types/home";
 import type { DiscoverEvent } from "@/services/discover.service";
+import type { FriendAttendingSummary } from "@/types/social";
 import {
   getCategory,
 } from "@/lib/utils/home-helpers";
 import AvatarStack from "@/components/ui/AvatarStack";
 import SaveButton from "@/components/ui/SaveButton";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { FriendsAttendingBadge } from "@/components/social";
 
-export function EventCard({ event }: { event: Event | DiscoverEvent }) {
+export function EventCard({
+  event,
+  initialSaved = false,
+  refreshOnToggle = false,
+  friendsAttending,
+}: {
+  event: Event | DiscoverEvent;
+  initialSaved?: boolean;
+  refreshOnToggle?: boolean;
+  friendsAttending?: FriendAttendingSummary[];
+}) {
   const category = "category" in event && event.category ? event.category : getCategory(event as Event);
 
   const formattedDate = event.start_at
@@ -36,10 +49,11 @@ export function EventCard({ event }: { event: Event | DiscoverEvent }) {
         aria-label={`View ${event.title}`}
       >
         {event.cover_image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <OptimizedImage
             src={event.cover_image}
             alt={event.title}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
@@ -68,6 +82,8 @@ export function EventCard({ event }: { event: Event | DiscoverEvent }) {
           <SaveButton
             targetId={event.id}
             targetType="event"
+            initialSaved={initialSaved}
+            refreshOnToggle={refreshOnToggle}
           />
         </div>
       </div>
@@ -94,6 +110,12 @@ export function EventCard({ event }: { event: Event | DiscoverEvent }) {
             : [event.city, event.state].filter(Boolean).join(", ") || ("venue_name" in event && event.venue_name ? event.venue_name : "Location TBA")}
         </span>
       </div>
+
+      {friendsAttending && friendsAttending.length > 0 && (
+        <div className="mt-1.5">
+          <FriendsAttendingBadge friends={friendsAttending} compact />
+        </div>
+      )}
 
       {/* ATTENDEES + ATTEND ACTION */}
       <div className="mt-2 flex items-center justify-between gap-1 border-t border-neutral-100 pt-1.5">

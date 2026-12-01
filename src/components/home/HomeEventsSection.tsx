@@ -1,13 +1,19 @@
 import { CalendarDays } from "lucide-react";
 import type { Event } from "@/types/home";
+import type { SocialAttendanceMap } from "@/types/social";
 import { EventCard } from "./EventCard";
 
 type Props = {
   events: Event[];
   error?: string;
+  socialAttendanceByEventId?: SocialAttendanceMap;
 };
 
-export function HomeEventsSection({ events, error }: Props) {
+export function HomeEventsSection({
+  events,
+  error,
+  socialAttendanceByEventId,
+}: Props) {
   if (error) {
     return (
       <div className="mt-8 rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600">
@@ -33,7 +39,11 @@ export function HomeEventsSection({ events, error }: Props) {
   return (
     <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {events.slice(0, 6).map((event) => (
-        <EventCard key={event.id} event={event} />
+        <EventCard
+          key={event.id}
+          event={event}
+          friendsAttending={socialAttendanceByEventId?.[event.id]}
+        />
       ))}
     </div>
   );

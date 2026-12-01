@@ -76,6 +76,20 @@ Attend is an event discovery, participation, and campaign platform. It establish
 - Centralized `safeAuthRedirect` helper (`src/lib/auth/redirect.ts`) enforcing internal relative paths and blocking backslash, control-character, and dot-segment protocol-relative bypasses
 - Public About, Privacy Policy, and Terms of Service pages (`/about`, `/privacy`, `/terms`) with shared `LegalPage` and `Footer` components
 
+### 12. Platform Promotions, Banners & Admin Console (`src/app/admin/promotions`, `src/services/promotions.service.ts`)
+- Role-gated platform admin console (`/admin/promotions`) backed by `requirePlatformAdmin()` and `admin_audit_logs`
+- Featured Events engine with priority tiers (`campaign_level`, `high_priority`, `standard`), audience-targeted visual campaign dispatches, and atomic metric tracking (`view`, `click`, `save`, `registration`)
+- Responsive Home and Discover `PromotionalBannerSlot` components with `<picture>` desktop/mobile assets, session-capped visibility, per-session impression deduplication, image error fallback, and decoupled `banner_analytics` RPC tracking
+- Next.js `unstable_cache` data caching with `updateTag` invalidation, explicit column projections, and SQL-level audience filters to minimize Supabase egress quota usage
+- Admin controls for recovery delays, social triggers, notification templates, and chunked platform broadcasts with preview and approval safeguards
+
+### 13. Privacy-Conscious Social Discovery (`src/services/social-discovery.service.ts`, `src/lib/security/contact-hmac.ts`, `src/components/social`)
+- Explicit opt-in Contact Discovery using E.164 phone/email normalization and server-only `CONTACT_MATCH_PEPPER` HMAC-SHA256 matching (`match_user_contacts` RPC with 500-identifier batch cap, 5 calls/hour rate limiting in `contact_sync_attempts`, and zero raw address book storage)
+- Granular attendance privacy controls (`public`, `connections`, `private`) and disconnect/purge controls (`disconnect_contact_discovery` RPC) in `/settings/notifications`
+- `ContactDiscoveryModal` supporting the native Contact Picker API alongside manual and CSV/VCF import fallbacks
+- `FriendsAttendingBadge` on Home, Discover, and Event Detail pages powered by a single-batch `get_social_attendance_for_events` RPC (zero N+1 queries and short-circuiting for anonymous viewers)
+- Privacy-aware friend-attending notifications triggered on new RSVPs in `attendance.service.ts`, respecting `attendance_visibility`, user notification preferences, and admin `social_triggers`
+
 ## Project Directory Structure
 
 ```text
@@ -96,7 +110,8 @@ Attend/
 ├── scripts/                # Automated verification suites and CI runners
 │   ├── smart-notifications/ # Smart notifications and engagement verification suites
 │   │   ├── week1/          # Week 1 Smart notification foundation, recovery, and milestone 1 suites
-│   │   └── week2/          # Week 2 Promotions, banners, and admin verification suites
+│   │   ├── week2/          # Week 2 Promotions, banners, and admin verification suites
+│   │   └── week3/          # Week 3 Social discovery, privacy, and milestone 2 suites
 │   └── v1-phase/           # Attend V1 milestone and weekly verification suites
 │       ├── milestones/     # Core milestone suites (milestones 0 through 4)
 │       ├── week1/          # Week 1 Location abstraction and event creation suites
@@ -106,7 +121,8 @@ Attend/
 ├── src/
 │   ├── app/                # Next.js App Router pages and route handlers
 │   │   ├── about/          # Public About page
-│   │   ├── actions/        # Server Actions (organizer.ts)
+│   │   ├── actions/        # Server Actions (attendance, organizer, promotions, saved, social)
+│   │   ├── admin/          # Platform admin promotions console (/admin/promotions)
 │   │   ├── auth/           # OAuth callback and email confirmation route handlers
 │   │   ├── campaign/       # Public campaign view and share route
 │   │   ├── create/         # Event creation flow with LocationPicker
@@ -129,6 +145,7 @@ Attend/
 │   │   ├── manifest.ts     # PWA Web App Manifest
 │   │   └── page.tsx        # Home landing page with discover feed
 │   ├── components/         # Reusable modular UI components
+│   │   ├── admin/          # FeaturedEventsManager, BannerManagementTab, AdminControlsAndBroadcastTab
 │   │   ├── analytics/      # Tracking and telemetry components
 │   │   ├── campaigns/      # Promotional campaign cards, headers, and builder
 │   │   ├── dashboard/      # OrganizerHeader, OrganizerTabs, Overview, People, Campaigns, Settings
@@ -140,6 +157,7 @@ Attend/
 │   │   ├── navigation/     # AppShell, Footer, Header, and MobileNav
 │   │   ├── notifications/  # Toast, bell, and dropdown notifications
 │   │   ├── providers/      # Context providers (Auth, Theme)
+│   │   ├── social/         # ContactDiscoveryModal and FriendsAttendingBadge
 │   │   └── ui/             # Primitives and shared UI controls
 │   ├── hooks/              # Custom React hooks (useNotifications, useToast)
 │   ├── lib/                # Core libraries and utility abstractions
@@ -148,9 +166,12 @@ Attend/
 │   │   ├── dashboard/      # Roster CSV formatting and export engine
 │   │   ├── location/       # Pluggable location layer and bounding box filters
 │   │   ├── notifications/  # Smart notification engine, recovery rules, visual guards, push, and client
+│   │   ├── security/       # E.164 normalization and HMAC-SHA256 contact matching helpers
 │   │   ├── supabase/       # Supabase browser, server, and proxy clients
-│   │   └── utils/          # Formatting helpers and error handlers
+│   │   ├── utils/          # Formatting helpers, promotion session storage, and error handlers
+│   │   └── validations/    # Registration and promotions Zod schemas and rules
 │   ├── services/           # Domain services and Server Actions
+│   │   ├── abandoned-actions.service.ts
 │   │   ├── attendance.service.ts
 │   │   ├── campaigns.service.ts
 │   │   ├── discover.service.ts
@@ -158,7 +179,9 @@ Attend/
 │   │   ├── notifications.service.ts
 │   │   ├── organizer.service.ts
 │   │   ├── profile.service.ts
-│   │   └── saved.service.ts
+│   │   ├── promotions.service.ts
+│   │   ├── saved.service.ts
+│   │   └── social-discovery.service.ts
 │   ├── stores/             # Client-side Zustand state stores
 │   │   ├── useAuthStore.ts
 │   │   ├── useCampaignBuilderStore.ts
@@ -172,7 +195,9 @@ Attend/
 │       ├── events.ts
 │       ├── home.ts
 │       ├── index.ts
-│       └── notifications.ts
+│       ├── notifications.ts
+│       ├── promotions.ts
+│       └── social.ts
 ├── supabase/
 │   ├── migrations/         # PostgreSQL schema migrations and RLS policies
 │   │   ├── 20260922202204_remote_schema.sql
@@ -187,7 +212,12 @@ Attend/
 │   │   ├── 20261028140000_discover_query_performance_indexes.sql
 │   │   ├── 20261028162857_remote.sql
 │   │   ├── 20261110100000_smart_notifications_foundation.sql
-│   │   └── 20261110110000_smart_notifications_day2.sql
+│   │   ├── 20261110110000_smart_notifications_day2.sql
+│   │   ├── 20261117100000_promotions_and_social_discovery.sql
+│   │   ├── 20261127100000_promotions_featured_metric_rpc.sql
+│   │   ├── 20261127110000_banner_interaction_rpc.sql
+│   │   ├── 20261127120000_notification_templates_admin_rls.sql
+│   │   └── 20261129100000_social_discovery_rpcs.sql
 │   ├── .gitignore          # Supabase CLI local ignore rules
 │   └── config.toml         # Local development configuration and CLI settings
 ├── worker/                 # Custom PWA service worker
@@ -220,6 +250,7 @@ npm install
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+CONTACT_MATCH_PEPPER=your-server-only-hmac-pepper
 ```
 
 4. Start the local development server:
@@ -242,6 +273,9 @@ npm test
 | Command | Scope | Coverage |
 | :--- | :--- | :--- |
 | `npm test` | Complete Test Suite | Runs all active milestone verification suites (M0, M1, M2, M3, M4: 325 automated checks) |
+| `npm run verify:sn-m2` | Smart Notifications Milestone 2 | Full Smart Notifications, Promotions & Social Discovery acceptance audit across all 11 verification areas |
+| `npm run verify:sn-w3-d9` | Smart Notifications Week 3 Days 9-10 | E.164 normalization, server-side HMAC-SHA256 contact matching, rate limiting, attendance privacy isolation, friend badges, and Escape accessibility |
+| `npm run verify:sn-w2-d6` | Smart Notifications Week 2 Days 6-8 | Featured events service/showcase, responsive promotional banners, decoupled banner analytics RPC, admin 4-tab console, trigger/template/broadcast controls, and zero em dashes |
 | `npm run verify:sn-w2-d5` | Smart Notifications Week 2 Day 5 | Platform-admin auth guard, promotions & banners schema, RLS boundaries, social privacy view, and TypeScript contracts |
 | `npm run verify:sn-m1` | Smart Notifications Week 1 Milestone 1 | End-to-end Week 1 audit: bell/dropdown/center, quiet hours, scheduled promotion, lifecycle & campaign analytics preservation, abandoned recovery rules, visual popup security/queue precedence, and Web Push |
 | `npm run verify:sn-w1-d3` | Smart Notifications Week 1 Day 3 | Abandoned-action eligibility rules, empty-form rejection, 24h/72h delay enforcement, payment status verification, completion auto-suppression, and anti-surveillance copy guard |
@@ -280,12 +314,12 @@ Development follows a focused solo engineering cadence of **4 hours per day, 4 d
 
 Detailed workflows, branch naming conventions, quality requirements, and daily operating procedures are documented in:
 - [CONTRIBUTING.md](CONTRIBUTING.md): Daily development protocol, branching strategy, and PR instructions
-- [docs/smart_notification_implementation_plan.md](docs/smart_notification_implementation_plan.md): Smart notification and engagement implementation plan (Week 1 completed; Weeks 2-3 scheduled at 4 hours/day, 4 days/week)
+- [docs/smart_notification_implementation_plan.md](docs/smart_notification_implementation_plan.md): Smart notification and engagement implementation plan (Weeks 1-3 completed at 4 hours/day, 4 days/week)
 - [docs/v1_implementation_plan.md](docs/v1_implementation_plan.md): Complete phase-by-phase architectural roadmap and day-by-day objectives
 - [.github/pull_request_template.md](.github/pull_request_template.md): Standard Pull Request description template
 
 ### Daily Workflow Summary
-1. Work from the active weekly parent branch cut from `main` (e.g. `feat/w1-smart-notifications-foundation`, `feat/w2-promotions-banners-admin`).
+1. Work from the active weekly parent branch cut from `main` (e.g. `feat/w1-smart-notifications-foundation`, `feat/w2-promotions-banners-admin`, `feat/w3-social-discovery-release`).
 2. Implement the day's 4-hour deliverables with clean, atomic commits following Conventional Commits.
 3. Pass all verification checks (`npm test`, `npx tsc --noEmit`, `npm run build`, and relevant `verify:sn-*` suites).
 4. At the end of each week, open a Pull Request targeting `main` using the PR template and merge once all checks pass.
