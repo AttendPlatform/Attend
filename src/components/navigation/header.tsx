@@ -58,6 +58,7 @@ export function Header() {
 
   useEffect(() => {
     if (!activeUserId) return;
+    const targetId = activeUserId;
     let active = true;
 
     async function loadProfileAvatar(targetUserId: string) {
@@ -79,18 +80,18 @@ export function Header() {
       setProfileAvatar({ userId: targetUserId, url: data?.avatar_url ?? null });
     }
 
-    void loadProfileAvatar(activeUserId);
+    void loadProfileAvatar(targetId);
 
     function handleProfileUpdated(event: Event) {
       const customEvent = event as CustomEvent<{ avatarUrl?: string | null }>;
       if (customEvent.detail && "avatarUrl" in customEvent.detail) {
         setProfileAvatar({
-          userId: activeUserId,
+          userId: targetId,
           url: customEvent.detail.avatarUrl ?? null,
         });
         setFailedAvatarSrc(null);
       } else {
-        void loadProfileAvatar(activeUserId);
+        void loadProfileAvatar(targetId);
       }
     }
 
