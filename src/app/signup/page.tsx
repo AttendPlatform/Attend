@@ -3,6 +3,7 @@
 
 import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { safeAuthRedirect } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/client";
@@ -152,9 +153,7 @@ function SignupForm() {
             href="/"
             className="relative flex items-center gap-2 text-2xl font-bold tracking-tight"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
-              <CalendarDays className="h-5 w-5" />
-            </span>
+            <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-lg object-contain" />
             EventSocial<span className="text-purple-200">.</span>
           </Link>
 
@@ -199,8 +198,9 @@ function SignupForm() {
             {/* Mobile brand */}
             <Link
               href="/"
-              className="mb-8 inline-flex items-center text-2xl font-bold tracking-tight lg:hidden"
+              className="mb-8 inline-flex items-center gap-2 text-2xl font-bold tracking-tight lg:hidden"
             >
+              <Image src="/icons/icon-192.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
               EventSocial<span className="text-violet-600">.</span>
             </Link>
 
