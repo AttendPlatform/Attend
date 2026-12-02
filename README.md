@@ -1,6 +1,6 @@
-# Attend
+# EventSocial
 
-Attend is an event discovery, participation, and campaign platform. It establishes the Event as the primary destination while providing a connected promotional campaign layer for organizers and community advocates.
+EventSocial is an event discovery, participation, and campaign platform built by the team behind Attend. EventSocial is the current public brand; Attend remains part of the product's development history and internal technical naming where continuity requires it. It establishes the Event as the primary destination while providing a connected promotional campaign layer for organizers and community advocates.
 
 ## Architecture & Core Technologies
 
