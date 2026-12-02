@@ -3,6 +3,7 @@
 
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -132,9 +133,7 @@ function LoginForm() {
           href="/"
           className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-neutral-900"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-            <CalendarDays className="h-5 w-5" />
-          </span>
+          <Image src="/icons/icon-192.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
           EventSocial<span className="text-violet-600">.</span>
         </Link>
 
