@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AtSign, CalendarDays, Eye, Globe, MapPin } from "lucide-react";
@@ -18,6 +19,48 @@ interface PageProps {
     preview?: string | string[];
     tab?: string | string[];
   }>;
+}
+
+export async function generateMetadata({
+  params,
+}: Pick<PageProps, "params">): Promise<Metadata> {
+  const { id } = await params;
+  const profile = await getProfileById(id);
+
+  if (!profile) {
+    return { title: "Profile | EventSocial" };
+  }
+
+  const name =
+    profile.display_name ||
+    profile.full_name ||
+    profile.name ||
+    "EventSocial member";
+  const description =
+    profile.bio?.trim() ||
+    `Discover ${name}'s events and community activity on EventSocial.`;
+  const imageUrl = profile.cover_url || profile.avatar_url || undefined;
+  const url = `https://eventsocial.co/profile/${encodeURIComponent(id)}`;
+
+  return {
+    title: `${name} | EventSocial`,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "profile",
+      siteName: "EventSocial",
+      title: name,
+      description,
+      url,
+      images: imageUrl ? [{ url: imageUrl, alt: name }] : undefined,
+    },
+    twitter: {
+      card: imageUrl ? "summary_large_image" : "summary",
+      title: name,
+      description,
+      images: imageUrl ? [imageUrl] : undefined,
+    },
+  };
 }
 
 function dateLabel(value: string) {
