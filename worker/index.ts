@@ -28,8 +28,8 @@ sw.addEventListener("push", (event: PushEvent) => {
 
   const notificationOptions: NotificationOptions & { image?: string } = {
     body: data.body || "",
-    icon: data.icon || "/icons/icon-192x192.png",
-    badge: data.badge || "/icons/icon-192x192.png",
+    icon: data.icon || "/icons/icon-192.png",
+    badge: data.badge || "/icons/icon-192.png",
     data: {
       url: data.url || "/notifications",
       notificationId: data.notificationId,
