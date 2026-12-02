@@ -4,11 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowLeft,
-  CalendarDays,
   CheckCircle2,
   ExternalLink,
   MapPin,
-  Sparkles,
   UserCheck,
   AlertTriangle,
 } from "lucide-react";
