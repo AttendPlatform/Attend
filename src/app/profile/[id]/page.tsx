@@ -135,7 +135,7 @@ export default async function PublicProfilePage({
     profile.display_name ||
     profile.full_name ||
     profile.name ||
-    "Attend member";
+    "EventSocial member";
 
   const username = profile.username ?? null;
   const website = safeWebsite(profile.website);
