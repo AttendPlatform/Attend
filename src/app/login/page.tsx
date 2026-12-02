@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  CalendarDays,
   Sparkles,
   ShieldCheck,
 } from "lucide-react";
