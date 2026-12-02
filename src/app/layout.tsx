@@ -3,24 +3,28 @@ import { AppShell } from "@/components/navigation/app-shell";
 import { AuthProvider, NotificationProvider } from "@/components/providers";
 import "./globals.css";
 import GoogleAnalytics from "@/components/analytics/google-analytics";
+import { Toaster } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
-  title: "Attend | Discover. Create. Share.",
+  title: "EventSocial | Discover. Create. Connect.",
   description:
-    "Discover events around you and create personalized graphics worth sharing.",
+    "Discover events, connect with communities, create experiences, and share what matters.",
+  applicationName: "EventSocial",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/favicon.png",
+    icon: [
+      { url: "/icons/favicon.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#000000",
+  themeColor: "#7C3AED",
 };
-
-import { Toaster } from "@/components/ui/toast";
 
 export default function RootLayout({
   children,
