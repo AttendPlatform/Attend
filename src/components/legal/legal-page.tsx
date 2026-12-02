@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export type LegalSection = {
   title: string;
@@ -22,8 +23,9 @@ export function LegalPage({
       <article className="mx-auto max-w-4xl">
         <Link
           href="/"
-          className="inline-flex items-center text-xl font-bold tracking-tight text-neutral-950"
+          className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-neutral-950"
         >
+          <Image src="/icons/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
           EventSocial<span className="text-violet-600">.</span>
         </Link>
 
