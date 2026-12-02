@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   CalendarDays,
@@ -97,11 +98,9 @@ export default function CampaignHeader({
           </Link>
 
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 text-white shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            <Image src="/icons/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
             <span className="text-lg font-bold tracking-tight text-neutral-900">
-              Attend
+              EventSocial
             </span>
           </Link>
         </div>
