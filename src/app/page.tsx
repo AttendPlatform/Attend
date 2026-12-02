@@ -18,14 +18,14 @@ import {
 import HomeDiscover from "@/components/HomeDiscover"
 
 export const metadata: Metadata = {
-  title: "EventSocial | Discover. Create. Connect.",
+  title: "EventSocial | Discover. Create. Share.",
   description:
     "Discover events, connect with communities, create experiences, and share what matters.",
   alternates: {
     canonical: "https://eventsocial.co",
   },
   openGraph: {
-    title: "EventSocial | Discover. Create. Connect.",
+    title: "EventSocial | Discover. Create. Share.",
     description:
       "Discover events, connect with communities, create experiences, and share what matters.",
     siteName: "EventSocial",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "EventSocial | Discover. Create. Connect.",
+    title: "EventSocial | Discover. Create. Share.",
     description:
       "Discover events, connect with communities, create experiences, and share what matters.",
     images: ["/icons/icon-512.png"],
