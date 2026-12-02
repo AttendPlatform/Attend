@@ -27,7 +27,7 @@ export function Header() {
   const router = useRouter();
   const currentPath = pathname ?? "/";
   const routeTitle = (() => {
-    if (currentPath === "/") return "Attend";
+    if (currentPath === "/") return "EventSocial";
     if (currentPath === "/discover" || currentPath.startsWith("/discover/")) return "Discover";
     if (currentPath === "/create" || currentPath.startsWith("/create/")) return "Create";
     if (currentPath === "/profile" || currentPath.startsWith("/profile/")) return "Profile";
@@ -38,7 +38,7 @@ export function Header() {
     if (currentPath.startsWith("/settings")) return "Settings";
     if (currentPath.startsWith("/admin")) return "Admin";
     const segment = currentPath.split("/").filter(Boolean)[0];
-    return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "Attend";
+    return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : "EventSocial";
   })();
   const { user, clearAuth } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -227,9 +227,18 @@ export function Header() {
         ===================================================== */}
         <Link
           href="/"
-          className="hidden text-xl font-bold tracking-tight md:inline-flex"
+          aria-label="EventSocial home"
+          className="hidden items-center gap-2 text-xl font-bold tracking-tight md:inline-flex"
         >
-          Attend<span className="text-violet-600">.</span>
+          <Image
+            src="/icons/icon-192.png"
+            alt=""
+            width={32}
+            height={32}
+            priority
+            className="h-8 w-8 rounded-lg object-contain"
+          />
+          EventSocial<span className="text-violet-600">.</span>
         </Link>
 
         {currentPath === "/" ? (
