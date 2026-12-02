@@ -89,7 +89,7 @@ function VerifyEmailForm() {
     <main className="min-h-[calc(100vh-4rem)] bg-neutral-50 px-5 py-12">
       <div className="mx-auto max-w-md rounded-3xl border border-neutral-200 bg-white p-7 shadow-sm sm:p-9">
         <Link href="/" className="text-xl font-bold tracking-tight">
-          Attend<span className="text-violet-600">.</span>
+          EventSocial<span className="text-violet-600">.</span>
         </Link>
         <h1 className="mt-8 text-3xl font-semibold tracking-tight">
           Check your email
