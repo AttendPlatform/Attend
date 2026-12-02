@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   ArrowRight,
   CalendarDays,
@@ -15,6 +16,31 @@ import {
   PromotionalBannerSlot,
 } from "@/components/home";
 import HomeDiscover from "@/components/HomeDiscover"
+
+export const metadata: Metadata = {
+  title: "EventSocial | Discover. Create. Connect.",
+  description:
+    "Discover events, connect with communities, create experiences, and share what matters.",
+  alternates: {
+    canonical: "https://eventsocial.co",
+  },
+  openGraph: {
+    title: "EventSocial | Discover. Create. Connect.",
+    description:
+      "Discover events, connect with communities, create experiences, and share what matters.",
+    siteName: "EventSocial",
+    type: "website",
+    url: "https://eventsocial.co",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "EventSocial" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EventSocial | Discover. Create. Connect.",
+    description:
+      "Discover events, connect with communities, create experiences, and share what matters.",
+    images: ["/icons/icon-512.png"],
+  },
+};
 
 type Category = {
   id: string;
