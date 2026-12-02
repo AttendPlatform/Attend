@@ -155,7 +155,7 @@ function SignupForm() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
               <CalendarDays className="h-5 w-5" />
             </span>
-            Attend<span className="text-purple-200">.</span>
+            EventSocial<span className="text-purple-200">.</span>
           </Link>
 
           <div className="relative my-16">
@@ -182,7 +182,7 @@ function SignupForm() {
                   Your next experience starts here.
                 </p>
                 <p className="text-xs text-purple-200">
-                  Join the Attend community.
+                  Join the EventSocial community.
                 </p>
               </div>
             </div>
@@ -201,7 +201,7 @@ function SignupForm() {
               href="/"
               className="mb-8 inline-flex items-center text-2xl font-bold tracking-tight lg:hidden"
             >
-              Attend<span className="text-violet-600">.</span>
+              EventSocial<span className="text-violet-600">.</span>
             </Link>
 
             {sent ? (
@@ -248,7 +248,7 @@ function SignupForm() {
                   </h1>
 
                   <p className="mt-3 text-sm leading-6 text-neutral-500">
-                    Your next experience is waiting. Join Attend and start
+                    Your next experience is waiting. Join EventSocial and start
                     discovering what brings people together.
                   </p>
                 </div>
@@ -335,7 +335,7 @@ function SignupForm() {
                   <fieldset className="space-y-3">
                     <div>
                       <legend className="text-sm font-semibold text-neutral-800">
-                        What brings you to Attend?
+                        What brings you to EventSocial?
                       </legend>
                       <p className="mt-1 text-xs leading-5 text-neutral-500">
                         Select all that apply. This helps us personalise your
@@ -494,7 +494,7 @@ function SignupForm() {
             </p>
 
             <p className="mt-8 text-center text-[11px] text-neutral-400">
-              © 2026 Attend. All rights reserved.
+              © 2026 EventSocial. All rights reserved.
             </p>
           </div>
         </section>
