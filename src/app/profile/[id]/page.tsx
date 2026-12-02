@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AtSign, CalendarDays, Globe, MapPin } from "lucide-react";
+import { AtSign, CalendarDays, Eye, Globe, MapPin } from "lucide-react";
 import {
   getCurrentUserProfile,
   getProfileById,
@@ -20,10 +21,12 @@ interface PageProps {
 }
 
 function dateLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Recently";
   return new Intl.DateTimeFormat("en-NG", {
     month: "long",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 function safeWebsite(value: string | null) {
@@ -53,31 +56,52 @@ function safeWebsite(value: string | null) {
 function safeTwitter(value: string | null) {
   if (!value) return null;
 
-  const handle = value.replace(/^@/, "").trim();
+  let raw = value.trim();
+  if (!raw) return null;
 
-  return handle
-    ? {
-        href: "https://x.com/" + handle,
-        label: "@" + handle,
+  if (/^https?:\/\//i.test(raw) || /^(www\.)?(x|twitter)\.com\//i.test(raw)) {
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+      if (host !== "x.com" && host !== "twitter.com") {
+        return null;
       }
-    : null;
+      raw = parsed.pathname.split("/").filter(Boolean)[0] ?? "";
+    } catch {
+      return null;
+    }
+  }
+
+  const handle = raw.replace(/^@/, "").replace(/\/+$/, "").trim();
+  if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) {
+    return null;
+  }
+
+  return {
+    href: `https://x.com/${handle}`,
+    label: `@${handle}`,
+  };
+}
+
+async function getServerNowTimestamp(): Promise<number> {
+  return Date.now();
 }
 
 export default async function PublicProfilePage({
   params,
   searchParams,
 }: PageProps) {
-  const [{ id }, query, { user }] = await Promise.all([
-    params,
+  const { id } = await params;
+  const [query, { user }, profile, nowTimestamp] = await Promise.all([
     searchParams ??
       Promise.resolve({
         preview: undefined,
         tab: undefined,
       }),
     getCurrentUserProfile(),
+    getProfileById(id),
+    getServerNowTimestamp(),
   ]);
-
-  const profile = await getProfileById(id);
 
   if (!profile) notFound();
 
@@ -95,7 +119,7 @@ export default async function PublicProfilePage({
   if (
     !isOwner &&
     !isPreview &&
-    (await isProfileBlockedByCurrentUser(id))
+    (await isProfileBlockedByCurrentUser(id, user?.id ?? null))
   ) {
     notFound();
   }
@@ -103,7 +127,8 @@ export default async function PublicProfilePage({
   const activity = await getPublicProfileActivity(
     id,
     isOwner,
-    profile.attendance_visibility ?? "public"
+    profile.attendance_visibility ?? "public",
+    user?.id ?? null
   );
 
   const name =
@@ -131,18 +156,45 @@ export default async function PublicProfilePage({
   const upcomingCount = hostedEvents.filter(
     (event) =>
       !event.start_at ||
-      new Date(event.start_at).getTime() >= Date.now()
+      new Date(event.start_at).getTime() >= nowTimestamp
   ).length;
 
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "A";
+
+  const activityIsPublic =
+    profile.attendance_visibility === "public" ||
+    (profile.attendance_visibility === "connections" &&
+      activity.viewerCanSeeConnections) ||
+    attendedEvents.length > 0 ||
+    joinedCampaigns.length > 0;
 
   return (
-    <main className="min-h-screen bg-[#fafafa] pb-12">
+    <div className="min-h-screen bg-[#fafafa] pb-12">
+      {isPreview && (
+        <div className="border-b border-violet-200 bg-violet-50">
+          <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-6">
+            <span className="inline-flex items-center gap-2 font-medium text-violet-900">
+              <Eye className="h-4 w-4 text-violet-700" />
+              Viewing your profile as a visitor sees it.
+            </span>
+            <Link
+              href={`/profile/${id}`}
+              className="font-semibold text-violet-800 underline-offset-2 hover:underline"
+            >
+              Return to owner view
+            </Link>
+          </div>
+        </div>
+      )}
+
       <section className="border-b border-[#e5e5e5] bg-white">
         <div className="relative h-[180px] overflow-hidden bg-[#ede9fe] sm:h-[240px]">
           {profile.cover_url ? (
@@ -195,11 +247,7 @@ export default async function PublicProfilePage({
                 username={username}
                 isOwner={isOwner}
                 isPreview={isPreview}
-                activityIsPublic={
-                  profile.attendance_visibility !== "private" ||
-                  attendedEvents.length > 0 ||
-                  joinedCampaigns.length > 0
-                }
+                activityIsPublic={activityIsPublic}
               />
             </div>
           </div>
@@ -222,7 +270,7 @@ export default async function PublicProfilePage({
               <a
                 href={website.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 hover:text-violet-800"
               >
                 <Globe className="h-4 w-4 text-[#737373]" />
@@ -234,7 +282,7 @@ export default async function PublicProfilePage({
               <a
                 href={twitter.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 hover:text-violet-800"
               >
                 <AtSign className="h-4 w-4 text-[#737373]" />
@@ -248,12 +296,7 @@ export default async function PublicProfilePage({
             </span>
           </div>
 
-          <div
-            className={
-              "mt-6 grid max-w-[640px] gap-3 " +
-              (isOwner ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4")
-            }
-          >
+          <div className="mt-6 grid max-w-[640px] grid-cols-3 gap-3">
             {isOwner ? (
               <>
                 <Stat value={hostedEvents.length} label="Events hosted" />
@@ -272,7 +315,7 @@ export default async function PublicProfilePage({
       </section>
 
       <div className="mx-auto flex max-w-[1120px] flex-col items-start gap-8 px-4 pt-7 sm:px-6 lg:flex-row lg:gap-8">
-        <main className="min-w-0 w-full flex-[999_1_560px]">
+        <div className="min-w-0 w-full flex-[999_1_560px]">
           <ProfileTabs
             key={id + ":" + (previewParam ?? "") + ":" + (tabParam ?? "")}
             isOwner={isOwner}
@@ -283,6 +326,7 @@ export default async function PublicProfilePage({
             attendanceRecords={attendanceRecords}
             createdCampaigns={createdCampaigns}
             joinedCampaigns={joinedCampaigns}
+            nowTimestamp={nowTimestamp}
             initialTab={
               tabParam === "hosted" ||
               tabParam === "attended" ||
@@ -293,7 +337,7 @@ export default async function PublicProfilePage({
                   : "hosted"
             }
           />
-        </main>
+        </div>
 
         <aside className="flex w-full flex-none flex-col gap-5 lg:max-w-[340px] lg:flex-1">
           {isOwner ? (
@@ -312,53 +356,57 @@ export default async function PublicProfilePage({
                   Make your own flyer for their events and share it.
                 </p>
 
-                <div className="mt-4 space-y-3">
-                  {createdCampaigns.slice(0, 3).map((campaign) => (
-                    <a
-                      key={campaign.id}
-                      href={"/campaign/" + campaign.slug}
-                      className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-[#fafafa]"
+                {createdCampaigns.length > 0 ? (
+                  <>
+                    <div className="mt-4 space-y-3">
+                      {createdCampaigns.slice(0, 3).map((campaign) => (
+                        <Link
+                          key={campaign.id}
+                          href={`/campaign/${campaign.slug}`}
+                          className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-[#fafafa]"
+                        >
+                          <div className="h-12 w-10 flex-none overflow-hidden rounded-lg bg-[#ede9fe]">
+                            {campaign.template_url && (
+                              <img
+                                src={campaign.template_url}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#171717]">
+                              {campaign.title}
+                            </p>
+                            <p className="mt-1 text-xs text-[#737373]">
+                              {campaign.generations ?? 0} creations
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+
+                    <Link
+                      href={`/profile/${id}?tab=campaigns#profile-campaigns`}
+                      className="mt-3 inline-flex text-[13px] font-semibold text-violet-800"
                     >
-                      <div className="h-12 w-10 flex-none overflow-hidden rounded-lg bg-[#ede9fe]">
-                        {campaign.template_url && (
-                          <img
-                            src={campaign.template_url}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#171717]">
-                          {campaign.title}
-                        </p>
-                        <p className="mt-1 text-xs text-[#737373]">
-                          {campaign.generations ?? 0} creations
-                        </p>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-
-                <a
-                  href={
-                    "/profile/" +
-                    id +
-                    "?tab=campaigns#profile-campaigns"
-                  }
-                  className="mt-3 inline-flex text-[13px] font-semibold text-violet-800"
-                >
-                  See all {createdCampaigns.length} campaigns
-                </a>
+                      See all {createdCampaigns.length} campaigns
+                    </Link>
+                  </>
+                ) : (
+                  <p className="mt-3 text-[13px] text-[#737373]">
+                    No active campaigns yet.
+                  </p>
+                )}
               </section>
 
-              <ProfileShareCard profileName={name} />
+              <ProfileShareCard profileId={id} profileName={name} />
             </>
           )}
         </aside>
       </div>
-    </main>
+    </div>
   );
 }
 
