@@ -35,7 +35,7 @@ sw.addEventListener("push", (event: PushEvent) => {
       notificationId: data.notificationId,
       actionLabel: data.actionLabel,
     },
-    tag: data.tag || "attend-notification",
+    tag: data.tag || "eventsocial-notification",
   };
 
   if (data.image) {
@@ -43,7 +43,7 @@ sw.addEventListener("push", (event: PushEvent) => {
   }
 
   event.waitUntil(
-    sw.registration.showNotification(data.title || "Attend", notificationOptions)
+    sw.registration.showNotification(data.title || "EventSocial", notificationOptions)
   );
 });
 
@@ -55,7 +55,7 @@ sw.addEventListener("notificationclick", (event: NotificationEvent) => {
     sw.location.origin
   );
 
-  // Keep notification navigation within Attend's origin.
+  // Keep notification navigation within EventSocial's origin.
   if (target.origin !== sw.location.origin) {
     target.href = new URL("/notifications", sw.location.origin).href;
   }
