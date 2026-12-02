@@ -12,19 +12,19 @@ export function Footer() {
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white shadow-lg shadow-violet-600/20">
                 <CalendarDays className="h-5 w-5" />
               </span>
-              Attend<span className="text-violet-600">.</span>
+              EventSocial<span className="text-violet-600">.</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-7 text-neutral-500">
-              Discover experiences, bring people together, and share moments that matter.
+              Discover events, connect with communities, create experiences, and share moments that matter.
             </p>
           </div>
 
-          <nav aria-label="Explore Attend" className="space-y-4">
+          <nav aria-label="Explore EventSocial" className="space-y-4">
             <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Explore</h2>
             <div className="flex flex-col items-start gap-3 text-sm font-medium text-neutral-600">
               <Link href="/discover" className="transition hover:text-violet-700">Discover events</Link>
               <Link href="/create" className="transition hover:text-violet-700">Create an event</Link>
-              <Link href="/about" className="transition hover:text-violet-700">About Attend</Link>
+              <Link href="/about" className="transition hover:text-violet-700">About EventSocial</Link>
             </div>
           </nav>
 
@@ -40,7 +40,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col gap-4 pt-6 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Attend. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} EventSocial. All rights reserved.</p>
           <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
             <Link href="/privacy" className="transition hover:text-violet-700">Privacy Policy</Link>
             <Link href="/terms" className="transition hover:text-violet-700">Terms of Service</Link>
