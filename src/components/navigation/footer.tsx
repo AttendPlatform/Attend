@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Mail } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight, Mail } from "lucide-react";
 
 export function Footer() {
   return (
@@ -9,9 +10,7 @@ export function Footer() {
         <div className="grid gap-10 border-b border-violet-100 pb-10 md:grid-cols-[1.4fr_1fr_1fr] md:gap-12">
           <div className="max-w-sm">
             <Link href="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-neutral-950">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white shadow-lg shadow-violet-600/20">
-                <CalendarDays className="h-5 w-5" />
-              </span>
+              <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl object-contain" />
               EventSocial<span className="text-violet-600">.</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-7 text-neutral-500">
