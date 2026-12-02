@@ -79,15 +79,15 @@ export async function generateMetadata({
 
   if (!event) {
     return {
-      title: "Event Details | Attend",
+      title: "Event Details | EventSocial",
     };
   }
 
-  const description = event.description || "Join this event on Attend.";
+  const description = event.description || "Join this event on EventSocial.";
   const eventUrl = `${getSiteUrl()}/events/${event.id}`;
 
   return {
-    title: `${event.title} | Attend`,
+    title: `${event.title} | EventSocial`,
     description,
     alternates: {
       canonical: eventUrl,
@@ -407,10 +407,10 @@ export default async function PublicEventPage({
       ? [
           "BEGIN:VCALENDAR",
           "VERSION:2.0",
-          "PRODID:-//Attend//Event Calendar//EN",
+          "PRODID:-//EventSocial//Event Calendar//EN",
           "CALSCALE:GREGORIAN",
           "BEGIN:VEVENT",
-          `UID:${event.id}@attend`,
+          `UID:${event.id}@eventsocial.co`,
           `DTSTAMP:${getCalendarDate(new Date())}`,
           `DTSTART:${getCalendarDate(startDate)}`,
           `DTEND:${getCalendarDate(calendarEnd)}`,
