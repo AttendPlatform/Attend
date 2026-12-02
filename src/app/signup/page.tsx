@@ -12,7 +12,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  CalendarDays,
   Sparkles,
   Users,
   Compass,
