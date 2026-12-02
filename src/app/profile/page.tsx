@@ -127,7 +127,7 @@ export default async function ProfilePage() {
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
     user.email?.split("@")[0] ||
-    "Attend user";
+    "EventSocial user";
 
   const avatarUrl =
     profile?.avatar_url ||
