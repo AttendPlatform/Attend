@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About EventSocial | Discover. Create. Connect.",
+  title: "About EventSocial | Discover. Create. Share.",
   description:
     "Get to know EventSocial: our purpose, what you can do on the platform, the team building it, and how to get in touch.",
   openGraph: {
