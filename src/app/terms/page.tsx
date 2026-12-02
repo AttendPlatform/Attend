@@ -74,7 +74,7 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    title: "EventSocialees and participation",
+    title: "Attendees and participation",
     paragraphs: [
       "When you register for, save, or participate in an event, you are responsible for reviewing the event details and any additional conditions provided by the organiser.",
       "Registration or an expression of interest does not necessarily guarantee admission. Unless EventSocial expressly states otherwise, the event organiser is responsible for delivering the event and determining event-specific entry requirements.",
