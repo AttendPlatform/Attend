@@ -135,7 +135,7 @@ function LoginForm() {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
             <CalendarDays className="h-5 w-5" />
           </span>
-          Attend<span className="text-violet-600">.</span>
+          EventSocial<span className="text-violet-600">.</span>
         </Link>
 
         <div className="mt-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
@@ -181,7 +181,7 @@ function LoginForm() {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
             <CalendarDays className="h-5 w-5" />
           </span>
-          Attend<span className="text-violet-600">.</span>
+          EventSocial<span className="text-violet-600">.</span>
         </Link>
 
         <div className="mt-9">
@@ -390,7 +390,7 @@ function LoginForm() {
 
       <div className="border-t border-neutral-100 bg-neutral-50/70 px-7 py-5 text-center sm:px-9">
         <p className="text-sm text-neutral-500">
-          New to Attend?{" "}
+          New to EventSocial?{" "}
           <Link
             href={`/signup?next=${encodeURIComponent(next)}`}
             className="font-bold text-violet-600 transition hover:text-violet-800"
@@ -426,7 +426,7 @@ export default function LoginPage() {
         </Suspense>
 
         <p className="mt-7 text-center text-[11px] text-neutral-400">
-          © 2026 Attend. All rights reserved.
+          © 2026 EventSocial. All rights reserved.
         </p>
       </div>
     </main>
