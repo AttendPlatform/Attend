@@ -6,10 +6,26 @@ import GoogleAnalytics from "@/components/analytics/google-analytics";
 import { Toaster } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://eventsocial.co"),
   title: "EventSocial | Discover. Create. Connect.",
   description:
     "Discover events, connect with communities, create experiences, and share what matters.",
   applicationName: "EventSocial",
+  openGraph: {
+    type: "website",
+    siteName: "EventSocial",
+    title: "EventSocial | Discover. Create. Connect.",
+    description:
+      "Discover events, connect with communities, create experiences, and share what matters.",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "EventSocial" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EventSocial | Discover. Create. Connect.",
+    description:
+      "Discover events, connect with communities, create experiences, and share what matters.",
+    images: ["/icons/icon-512.png"],
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
