@@ -244,7 +244,7 @@ export function Header() {
         {currentPath === "/" ? (
           <Link
             href="/"
-            className="inline-flex items-center gap-2 font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden"
+            className="inline-flex items-center gap-1 font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden"
           >
             <Image src="/icons/icon-192.png" alt="" width={28} height={28} priority className="h-7 w-7 rounded-md object-contain" />
             {routeTitle}<span className="text-violet-600">.</span>
