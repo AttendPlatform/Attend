@@ -150,7 +150,7 @@ function SignupForm() {
 
           <Link
             href="/"
-            className="relative flex items-center gap-2 text-2xl font-bold tracking-tight"
+            className="relative flex items-center gap-1 text-2xl font-bold tracking-tight"
           >
             <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-lg object-contain" />
             EventSocial<span className="text-purple-200">.</span>
@@ -197,7 +197,7 @@ function SignupForm() {
             {/* Mobile brand */}
             <Link
               href="/"
-              className="mb-8 inline-flex items-center gap-2 text-2xl font-bold tracking-tight lg:hidden"
+              className="mb-8 inline-flex items-center gap-1 text-2xl font-bold tracking-tight lg:hidden"
             >
               <Image src="/icons/icon-192.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
               EventSocial<span className="text-violet-600">.</span>
