@@ -529,7 +529,7 @@ export default async function PublicEventPage({
               </Link>
             )}
             <div className="text-sm font-bold tracking-tight text-violet-700">
-              Attend
+              EventSocial
             </div>
           </div>
         </div>
