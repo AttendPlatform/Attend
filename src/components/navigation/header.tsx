@@ -228,7 +228,7 @@ export function Header() {
         <Link
           href="/"
           aria-label="EventSocial home"
-          className="hidden items-center gap-1 text-xl font-bold tracking-tight md:inline-flex"
+          className="hidden items-center gap-0 text-xl font-bold tracking-tight md:inline-flex"
         >
           <Image
             src="/icons/icon-192.png"
@@ -238,20 +238,20 @@ export function Header() {
             priority
             className="h-8 w-8 rounded-lg object-contain"
           />
-          EventSocial<span className="text-violet-600">.</span>
+          EventSocial<span className="-ml-0.5 text-violet-600">.</span>
         </Link>
 
         {currentPath === "/" ? (
           <Link
             href="/"
-            className="inline-flex items-center gap-1 font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden"
+            className="inline-flex items-center gap-0 font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden"
           >
             <Image src="/icons/icon-192.png" alt="" width={28} height={28} priority className="h-7 w-7 rounded-md object-contain" />
-            {routeTitle}<span className="text-violet-600">.</span>
+            {routeTitle}<span className="-ml-0.5 text-violet-600">.</span>
           </Link>
         ) : (
           <span className="font-serif text-xl font-bold tracking-tight text-neutral-950 md:hidden">
-            {routeTitle}<span className="text-violet-600">.</span>
+            {routeTitle}<span className="-ml-0.5 text-violet-600">.</span>
           </span>
         )}
 
