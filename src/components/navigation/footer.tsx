@@ -9,7 +9,7 @@ export function Footer() {
       <div className="relative mx-auto max-w-7xl px-5 pb-7 pt-12 sm:px-6 sm:pt-16">
         <div className="grid gap-10 border-b border-violet-100 pb-10 md:grid-cols-[1.4fr_1fr_1fr] md:gap-12">
           <div className="max-w-sm">
-            <Link href="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-neutral-950">
+            <Link href="/" className="inline-flex items-center gap-1 text-xl font-bold tracking-tight text-neutral-950">
               <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl object-contain" />
               EventSocial<span className="text-violet-600">.</span>
             </Link>
