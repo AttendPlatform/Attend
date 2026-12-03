@@ -95,7 +95,7 @@ export default function CampaignHeader({
             <ArrowLeft className="h-4 w-4" />
           </Link>
 
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-1">
             <Image src="/icons/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
             <span className="text-lg font-bold tracking-tight text-neutral-900">
               EventSocial
