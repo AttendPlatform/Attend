@@ -228,7 +228,7 @@ export function Header() {
         <Link
           href="/"
           aria-label="EventSocial home"
-          className="hidden items-center gap-2 text-xl font-bold tracking-tight md:inline-flex"
+          className="hidden items-center gap-1 text-xl font-bold tracking-tight md:inline-flex"
         >
           <Image
             src="/icons/icon-192.png"
