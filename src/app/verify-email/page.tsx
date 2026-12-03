@@ -89,7 +89,7 @@ function VerifyEmailForm() {
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-neutral-50 px-5 py-12">
       <div className="mx-auto max-w-md rounded-3xl border border-neutral-200 bg-white p-7 shadow-sm sm:p-9">
-        <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold tracking-tight">
+        <Link href="/" className="inline-flex items-center gap-1 text-xl font-bold tracking-tight">
           <Image src="/icons/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
           EventSocial<span className="text-violet-600">.</span>
         </Link>
