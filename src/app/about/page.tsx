@@ -12,14 +12,32 @@ import {
   Users,
 } from "lucide-react";
 
+import { DEFAULT_SOCIAL_IMAGE, getSiteUrl } from "@/lib/site";
+
+const aboutUrl = `${getSiteUrl()}/about`;
+
 export const metadata: Metadata = {
   title: "About EventSocial | Discover. Create. Share.",
   description:
     "Get to know EventSocial: our purpose, what you can do on the platform, the team building it, and how to get in touch.",
+  alternates: {
+    canonical: aboutUrl,
+  },
   openGraph: {
+    type: "website",
+    siteName: "EventSocial",
     title: "About EventSocial",
     description:
       "A place to discover events, bring people together and create experiences worth sharing.",
+    url: aboutUrl,
+    images: [DEFAULT_SOCIAL_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "About EventSocial",
+    description:
+      "A place to discover events, bring people together and create experiences worth sharing.",
+    images: [DEFAULT_SOCIAL_IMAGE.url],
   },
 };
 

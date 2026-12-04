@@ -4,9 +4,10 @@ import { AuthProvider, NotificationProvider } from "@/components/providers";
 import "./globals.css";
 import GoogleAnalytics from "@/components/analytics/google-analytics";
 import { Toaster } from "@/components/ui/toast";
+import { DEFAULT_SOCIAL_IMAGE, getSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://eventsocial.co"),
+  metadataBase: new URL(getSiteUrl()),
   title: "EventSocial | Discover. Create. Share.",
   description:
     "Discover events, connect with communities, create experiences, and share what matters.",
@@ -17,14 +18,14 @@ export const metadata: Metadata = {
     title: "EventSocial | Discover. Create. Share.",
     description:
       "Discover events, connect with communities, create experiences, and share what matters.",
-    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "EventSocial" }],
+    images: [DEFAULT_SOCIAL_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "EventSocial | Discover. Create. Share.",
     description:
       "Discover events, connect with communities, create experiences, and share what matters.",
-    images: ["/icons/icon-512.png"],
+    images: [DEFAULT_SOCIAL_IMAGE.url],
   },
   manifest: "/manifest.webmanifest",
   icons: {

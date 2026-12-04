@@ -15,14 +15,17 @@ import {
   FeaturedEventsSection,
   PromotionalBannerSlot,
 } from "@/components/home";
-import HomeDiscover from "@/components/HomeDiscover"
+import HomeDiscover from "@/components/HomeDiscover";
+import { DEFAULT_SOCIAL_IMAGE, getSiteUrl } from "@/lib/site";
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   title: "EventSocial | Discover. Create. Share.",
   description:
     "Discover events, connect with communities, create experiences, and share what matters.",
   alternates: {
-    canonical: "https://eventsocial.co",
+    canonical: siteUrl,
   },
   openGraph: {
     title: "EventSocial | Discover. Create. Share.",
@@ -30,15 +33,15 @@ export const metadata: Metadata = {
       "Discover events, connect with communities, create experiences, and share what matters.",
     siteName: "EventSocial",
     type: "website",
-    url: "https://eventsocial.co",
-    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "EventSocial" }],
+    url: siteUrl,
+    images: [DEFAULT_SOCIAL_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "EventSocial | Discover. Create. Share.",
     description:
       "Discover events, connect with communities, create experiences, and share what matters.",
-    images: ["/icons/icon-512.png"],
+    images: [DEFAULT_SOCIAL_IMAGE.url],
   },
 };
 

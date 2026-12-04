@@ -37,17 +37,12 @@ import {
   EventAttendanceProvider,
 } from "@/components/events";
 import { isConversionFunnelVisitor } from "@/lib/campaigns/funnel";
+import { getSiteHost, getSiteUrl } from "@/lib/site";
 
 type PageProps = {
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 };
-
-const DEFAULT_SITE_URL = "https://eventsocial.co";
-
-function getSiteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL).replace(/\/+$/, "");
-}
 
 function getSafeHttpUrl(value: string | null | undefined) {
   if (!value) return null;
@@ -94,6 +89,7 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
+      siteName: "EventSocial",
       title: event.title,
       description,
       url: eventUrl,
@@ -410,7 +406,7 @@ export default async function PublicEventPage({
           "PRODID:-//EventSocial//Event Calendar//EN",
           "CALSCALE:GREGORIAN",
           "BEGIN:VEVENT",
-          `UID:${event.id}@eventsocial.co`,
+          `UID:${event.id}@${getSiteHost()}`,
           `DTSTAMP:${getCalendarDate(new Date())}`,
           `DTSTART:${getCalendarDate(startDate)}`,
           `DTEND:${getCalendarDate(calendarEnd)}`,
