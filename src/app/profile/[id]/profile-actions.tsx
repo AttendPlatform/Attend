@@ -229,7 +229,7 @@ export function ProfileActions({
       toast.error("Could not submit your report");
       return;
     }
-    toast.success("Report submitted. Thank you for helping keep Attend safe.");
+    toast.success("Report submitted. Thank you for helping keep EventSocial safe.");
     setDialog(null);
     setDetails("");
   };
