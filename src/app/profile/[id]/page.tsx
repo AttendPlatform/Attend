@@ -12,6 +12,20 @@ import { ProfileActions } from "./profile-actions";
 import { ProfileTabs } from "./profile-tabs";
 import { ProfilePrivacySettings } from "./profile-privacy-settings";
 import { ProfileShareCard } from "./profile-share-card";
+import { DEFAULT_SOCIAL_IMAGE, getSiteUrl } from "@/lib/site";
+
+function getProfileDisplayName(profile: {
+  display_name?: string | null;
+  full_name?: string | null;
+  name?: string | null;
+}) {
+  return (
+    profile.display_name ||
+    profile.full_name ||
+    profile.name ||
+    "EventSocial member"
+  );
+}
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -31,16 +45,13 @@ export async function generateMetadata({
     return { title: "Profile | EventSocial" };
   }
 
-  const name =
-    profile.display_name ||
-    profile.full_name ||
-    profile.name ||
-    "EventSocial member";
+  const name = getProfileDisplayName(profile);
   const description =
     profile.bio?.trim() ||
     `Discover ${name}'s events and community activity on EventSocial.`;
-  const imageUrl = profile.cover_url || profile.avatar_url || undefined;
-  const url = `https://eventsocial.co/profile/${encodeURIComponent(id)}`;
+  const imageUrl =
+    profile.cover_url?.trim() || profile.avatar_url?.trim() || undefined;
+  const url = `${getSiteUrl()}/profile/${encodeURIComponent(id)}`;
 
   return {
     title: `${name} | EventSocial`,
@@ -52,13 +63,13 @@ export async function generateMetadata({
       title: name,
       description,
       url,
-      images: imageUrl ? [{ url: imageUrl, alt: name }] : undefined,
+      images: imageUrl ? [{ url: imageUrl, alt: name }] : [DEFAULT_SOCIAL_IMAGE],
     },
     twitter: {
       card: imageUrl ? "summary_large_image" : "summary",
       title: name,
       description,
-      images: imageUrl ? [imageUrl] : undefined,
+      images: imageUrl ? [imageUrl] : [DEFAULT_SOCIAL_IMAGE.url],
     },
   };
 }
@@ -174,11 +185,7 @@ export default async function PublicProfilePage({
     user?.id ?? null
   );
 
-  const name =
-    profile.display_name ||
-    profile.full_name ||
-    profile.name ||
-    "EventSocial member";
+  const name = getProfileDisplayName(profile);
 
   const username = profile.username ?? null;
   const website = safeWebsite(profile.website);
@@ -210,7 +217,7 @@ export default async function PublicProfilePage({
       .slice(0, 2)
       .map((part) => part[0])
       .join("")
-      .toUpperCase() || "A";
+      .toUpperCase() || "E";
 
   const activityIsPublic =
     profile.attendance_visibility === "public" ||

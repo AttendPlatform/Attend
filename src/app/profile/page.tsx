@@ -99,7 +99,7 @@ function getInitials(
     .split(/\s+/)
     .filter(Boolean);
 
-  if (!parts.length) return "A";
+  if (!parts.length) return "E";
 
   if (parts.length === 1) {
     return parts[0]
