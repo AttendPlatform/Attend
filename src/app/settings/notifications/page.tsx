@@ -946,7 +946,7 @@ export default function NotificationSettingsPage() {
 
               <ToggleRow
                 title="Friend-attending notifications"
-                description="Allow Attend to notify you when matched connections RSVP to events you have not joined yet."
+                description="Allow EventSocial to notify you when matched connections RSVP to events you have not joined yet."
                 checked={socialPrivacy.allow_social_notifications}
                 disabled={saving}
                 onChange={(value) =>
