@@ -1,7 +1,7 @@
 import "server-only";
 
-import { createClient } from "@/lib/supabase/server";
-import type { Json } from "@/lib/supabase/database.types";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/lib/supabase/database.types";
 import type {
   Notification,
   RecipientEligibilityContext,
@@ -47,7 +47,22 @@ type SmartDispatchInput = SmartNotificationInput & {
   supabaseClient?: SupabaseServerClient;
 };
 
-type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+type SupabaseServerClient = ReturnType<typeof createServiceClient>;
+
+function createServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !serviceRoleKey) {
+    throw new Error(
+      "Smart notification dispatch requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+    );
+  }
+
+  return createSupabaseClient<Database>(url, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
 
 const MILESTONES = [10, 25, 50, 100, 250, 500, 1000];
 const ACTIVE_PARTICIPANT_STATUSES = ["attending", "registered", "ticketed", "attended"] as const;
@@ -296,7 +311,7 @@ export async function dispatchSmartNotification(
     return null;
   }
 
-  const supabase = params.supabaseClient ?? (await createClient());
+  const supabase = params.supabaseClient ?? createServiceClient();
   const context = params.recipientContext ?? inferRecipientContext(params);
 
   if (context && !(await verifyRecipientEligibility(supabase, params.userId, context))) {
