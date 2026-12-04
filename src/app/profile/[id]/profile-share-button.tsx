@@ -27,7 +27,7 @@ export function ProfileShareButton({
       : window.location.href;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${name} on Attend`, url });
+        await navigator.share({ title: `${name} on EventSocial`, url });
         return;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;

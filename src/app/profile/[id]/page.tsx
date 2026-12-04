@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AtSign, CalendarDays, Eye, Globe, MapPin } from "lucide-react";
@@ -11,6 +12,20 @@ import { ProfileActions } from "./profile-actions";
 import { ProfileTabs } from "./profile-tabs";
 import { ProfilePrivacySettings } from "./profile-privacy-settings";
 import { ProfileShareCard } from "./profile-share-card";
+import { DEFAULT_SOCIAL_IMAGE, getSiteUrl } from "@/lib/site";
+
+function getProfileDisplayName(profile: {
+  display_name?: string | null;
+  full_name?: string | null;
+  name?: string | null;
+}) {
+  return (
+    profile.display_name ||
+    profile.full_name ||
+    profile.name ||
+    "EventSocial member"
+  );
+}
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -18,6 +33,45 @@ interface PageProps {
     preview?: string | string[];
     tab?: string | string[];
   }>;
+}
+
+export async function generateMetadata({
+  params,
+}: Pick<PageProps, "params">): Promise<Metadata> {
+  const { id } = await params;
+  const profile = await getProfileById(id);
+
+  if (!profile) {
+    return { title: "Profile | EventSocial" };
+  }
+
+  const name = getProfileDisplayName(profile);
+  const description =
+    profile.bio?.trim() ||
+    `Discover ${name}'s events and community activity on EventSocial.`;
+  const imageUrl =
+    profile.cover_url?.trim() || profile.avatar_url?.trim() || undefined;
+  const url = `${getSiteUrl()}/profile/${encodeURIComponent(id)}`;
+
+  return {
+    title: `${name} | EventSocial`,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "profile",
+      siteName: "EventSocial",
+      title: name,
+      description,
+      url,
+      images: imageUrl ? [{ url: imageUrl, alt: name }] : [DEFAULT_SOCIAL_IMAGE],
+    },
+    twitter: {
+      card: imageUrl ? "summary_large_image" : "summary",
+      title: name,
+      description,
+      images: imageUrl ? [imageUrl] : [DEFAULT_SOCIAL_IMAGE.url],
+    },
+  };
 }
 
 function dateLabel(value: string) {
@@ -131,11 +185,7 @@ export default async function PublicProfilePage({
     user?.id ?? null
   );
 
-  const name =
-    profile.display_name ||
-    profile.full_name ||
-    profile.name ||
-    "Attend member";
+  const name = getProfileDisplayName(profile);
 
   const username = profile.username ?? null;
   const website = safeWebsite(profile.website);
@@ -167,7 +217,7 @@ export default async function PublicProfilePage({
       .slice(0, 2)
       .map((part) => part[0])
       .join("")
-      .toUpperCase() || "A";
+      .toUpperCase() || "E";
 
   const activityIsPublic =
     profile.attendance_visibility === "public" ||
