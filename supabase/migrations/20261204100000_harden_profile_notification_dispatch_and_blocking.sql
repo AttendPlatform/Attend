@@ -79,7 +79,7 @@ WHERE e.status = 'published'
 GRANT SELECT ON public.public_event_attendees TO anon, authenticated;
 
 -- Fail the migration if privileged notification RPCs remain callable by API roles.
-DO $
+DO $verify$
 BEGIN
   IF has_function_privilege(
     'anon',
@@ -144,6 +144,6 @@ BEGIN
     RAISE EXCEPTION 'service_role still has EXECUTE on dispatch_profile_update_notification';
   END IF;
 END;
-$$;
+$verify$;
 
 COMMIT;
