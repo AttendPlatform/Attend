@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_SOCIAL_IMAGE, getSiteUrl } from "@/lib/site";
 
 type CampaignLayoutProps = {
   children: React.ReactNode;
@@ -30,16 +31,16 @@ export async function generateMetadata({
     };
   }
 
-  let imageUrl: string | null = null;
-
   const { data: template } = await supabase
     .from("campaign_templates")
     .select("asset_url")
     .eq("campaign_id", campaign.id)
     .eq("is_active", true)
+    .order("version", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
-  imageUrl = template?.asset_url ?? null;
+  let imageUrl = template?.asset_url?.trim() || null;
 
   if (!imageUrl && campaign.event_id) {
     const { data: event } = await supabase
@@ -48,15 +49,17 @@ export async function generateMetadata({
       .eq("id", campaign.event_id)
       .maybeSingle();
 
-    imageUrl = event?.cover_image ?? null;
+    imageUrl = event?.cover_image?.trim() || null;
   }
 
   const title = `${campaign.title} | EventSocial`;
   const description =
     campaign.description?.trim() ||
     `Create and share your version of ${campaign.title} on EventSocial.`;
-  const url = `https://eventsocial.co/campaign/${encodeURIComponent(slug)}`;
-  const images = imageUrl ? [{ url: imageUrl, alt: campaign.title }] : undefined;
+  const url = `${getSiteUrl()}/campaign/${encodeURIComponent(slug)}`;
+  const images = imageUrl
+    ? [{ url: imageUrl, alt: campaign.title }]
+    : [DEFAULT_SOCIAL_IMAGE];
 
   return {
     title,
@@ -74,7 +77,7 @@ export async function generateMetadata({
       card: imageUrl ? "summary_large_image" : "summary",
       title: campaign.title,
       description,
-      images: imageUrl ? [imageUrl] : undefined,
+      images: imageUrl ? [imageUrl] : [DEFAULT_SOCIAL_IMAGE.url],
     },
   };
 }
