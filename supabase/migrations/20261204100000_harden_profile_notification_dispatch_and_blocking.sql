@@ -3,6 +3,31 @@
 -- functions owned by postgres, not directly through the Supabase Data API.
 BEGIN;
 
+-- The notification creation RPCs are privileged backend operations. Application
+-- dispatch now uses a server-only service-role client; trigger functions call
+-- create_notification_for_user as their postgres owner.
+REVOKE ALL
+  ON FUNCTION public.create_notification_for_user(
+    UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, UUID, JSONB, TEXT, TEXT
+  )
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE
+  ON FUNCTION public.create_notification_for_user(
+    UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, UUID, JSONB, TEXT, TEXT
+  )
+  TO service_role;
+
+REVOKE ALL
+  ON FUNCTION public.process_smart_notification(
+    UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, UUID, JSONB, TEXT, TEXT
+  )
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE
+  ON FUNCTION public.process_smart_notification(
+    UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, UUID, JSONB, TEXT, TEXT
+  )
+  TO service_role;
+
 REVOKE ALL
   ON FUNCTION public.dispatch_profile_update_notification(
     UUID, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, UUID, TEXT, TEXT, JSONB
@@ -53,9 +78,48 @@ WHERE e.status = 'published'
 
 GRANT SELECT ON public.public_event_attendees TO anon, authenticated;
 
--- Fail the migration if the privileged dispatcher remains callable by API roles.
-DO $$
+-- Fail the migration if privileged notification RPCs remain callable by API roles.
+DO $
 BEGIN
+  IF has_function_privilege(
+    'anon',
+    'public.create_notification_for_user(uuid,text,text,text,text,text,text,uuid,uuid,jsonb,text,text)',
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'authenticated',
+    'public.create_notification_for_user(uuid,text,text,text,text,text,text,uuid,uuid,jsonb,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'create_notification_for_user remains callable by API roles';
+  END IF;
+
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.create_notification_for_user(uuid,text,text,text,text,text,text,uuid,uuid,jsonb,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'service_role cannot execute create_notification_for_user';
+  END IF;
+
+  IF has_function_privilege(
+    'anon',
+    'public.process_smart_notification(uuid,text,text,text,text,text,text,uuid,uuid,jsonb,text,text)',
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'authenticated',
+    'public.process_smart_notification(uuid,text,text,text,text,text,text,uuid,uuid,jsonb,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'process_smart_notification remains callable by API roles';
+  END IF;
+
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.process_smart_notification(uuid,text,text,text,text,text,text,uuid,uuid,jsonb,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'service_role cannot execute process_smart_notification';
+  END IF;
   IF has_function_privilege(
     'anon',
     'public.dispatch_profile_update_notification(uuid,uuid,text,text,text,text,text,uuid,uuid,text,text,jsonb)',
