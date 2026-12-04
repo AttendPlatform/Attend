@@ -130,10 +130,10 @@ function LoginForm() {
       <div className="rounded-3xl border border-white bg-white/90 p-7 shadow-xl shadow-violet-950/5 backdrop-blur-xl sm:p-9">
         <Link
           href="/"
-          className="inline-flex items-center gap-0 text-xl font-bold tracking-tight text-neutral-900"
+          className="inline-flex items-center gap-1 text-xl font-bold tracking-tight text-neutral-900"
         >
           <Image src="/icons/icon-192.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
-          EventSocial<span className="-ml-0.5 text-violet-600">.</span>
+          EventSocial<span className="text-violet-600">.</span>
         </Link>
 
         <div className="mt-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
@@ -174,10 +174,10 @@ function LoginForm() {
       <div className="p-7 sm:p-9">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-neutral-900"
+          className="inline-flex items-center gap-1 text-xl font-bold tracking-tight text-neutral-900"
         >
           <Image src="/icons/icon-192.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg object-contain" />
-          EventSocial<span className="-ml-0.5 text-violet-600">.</span>
+          EventSocial<span className="text-violet-600">.</span>
         </Link>
 
         <div className="mt-9">
@@ -186,8 +186,7 @@ function LoginForm() {
           </p>
 
           <h1 aria-live="polite" className="mt-3 min-h-[2.5rem] text-3xl font-bold tracking-tight text-neutral-900 transition-opacity duration-300 sm:text-4xl">
-            {greeting}
-            <span className="-ml-0.5 text-violet-600">.</span>
+            {greeting}<span className="text-violet-600">.</span>
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-neutral-500">

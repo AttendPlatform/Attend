@@ -150,9 +150,9 @@ function SignupForm() {
 
           <Link
             href="/"
-            className="relative flex items-center gap-1 text-2xl font-bold tracking-tight"
+            className="relative flex items-center gap-2 text-2xl font-bold tracking-tight"
           >
-            <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-lg object-contain" />
+            <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl bg-white/95 p-1 object-contain shadow-sm" />
             EventSocial<span className="text-purple-200">.</span>
           </Link>
 
