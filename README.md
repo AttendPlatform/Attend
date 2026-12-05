@@ -238,8 +238,8 @@ EventSocial/
 ### Installation
 1. Clone the repository:
 ```bash
-git clone https://github.com/AttendPlatform/Attend.git
-cd Attend
+git clone https://github.com/AttendPlatform/EventSocial.git
+cd EventSocial
 ```
 
 2. Install dependencies:
