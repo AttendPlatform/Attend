@@ -734,7 +734,7 @@ export async function dispatchFeaturedEventCampaign(
           venueName: featured.event!.venue_name,
           actionUrl: `/events/${featured.event!.id}`,
           actionLabel: "Explore event",
-          whyRecommended: "Featured on Attend",
+          whyRecommended: "Featured on EventSocial",
           recipientUserIds: [userId],
           dedupeKeyPrefix: `featured-event-${featured.id}`,
           priority: featured.priority === "campaign_level" ? "high" : "normal",

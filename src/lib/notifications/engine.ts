@@ -265,10 +265,10 @@ async function sendPushNotification(
   try {
     const { error: pushError } = await supabase.functions.invoke("send-push", {
       body: {
-        title: notification.title ?? "Attend",
+        title: notification.title ?? "EventSocial",
         body: notification.message ?? "",
         url: notification.action_url ?? "/notifications",
-        tag: notification.id ? `notification-${notification.id}` : "attend-notification",
+        tag: notification.id ? `notification-${notification.id}` : "eventsocial-notification",
         notificationId: notification.id,
         eventId: notification.event_id ?? undefined,
         actionLabel: notification.action_label ?? undefined,
