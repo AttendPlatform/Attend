@@ -293,7 +293,7 @@ export default async function Home() {
                 <div className="flex h-full flex-col items-center justify-center p-8 text-center">
 
                   <div className="mb-5 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-violet-200 text-3xl font-bold text-violet-700 shadow-sm">
-                    A
+                    E
                   </div>
 
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-600">
