@@ -95,10 +95,10 @@ export function Header() {
       }
     }
 
-    window.addEventListener("attend:profile-updated", handleProfileUpdated);
+    window.addEventListener("eventsocial:profile-updated", handleProfileUpdated);
     return () => {
       active = false;
-      window.removeEventListener("attend:profile-updated", handleProfileUpdated);
+      window.removeEventListener("eventsocial:profile-updated", handleProfileUpdated);
     };
   }, [activeUserId]);
 

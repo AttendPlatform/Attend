@@ -161,7 +161,7 @@ export default function EditProfilePage() {
       toast.error(error, "Failed to update profile");
     } else {
       window.dispatchEvent(
-        new CustomEvent("attend:profile-updated", {
+        new CustomEvent("eventsocial:profile-updated", {
           detail: { avatarUrl: avatarUrl || null },
         })
       );
